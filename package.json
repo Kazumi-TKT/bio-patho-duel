@@ -1,0 +1,10 @@
+{
+  "name": "bio-patho-duel",
+  "version": "1.4.0",
+  "private": true,
+  "description": "植物病理学を学ぶための教育用対戦カードゲーム（オンライン対戦用のNetlify Functionsを含む）",
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^8.0.0"
+  }
+}

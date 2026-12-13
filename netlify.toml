@@ -1,0 +1,67 @@
+# =====================================================================
+# netlify.toml  Netlify の公開設定とキャッシュ設定
+# ---------------------------------------------------------------------
+# ビルド工程はありません。プロジェクトのルートをそのまま公開します。
+# =====================================================================
+
+[build]
+  publish = "."
+  command = ""
+  # オンライン対戦の中継役（友達と対戦するときだけ使います）
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# ---- 基本のセキュリティヘッダー ----
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(), microphone=(), camera=(), interest-cohort=()"
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+
+# ---- 画像は長期キャッシュ（ファイル名が変わらないかぎり再取得しない） ----
+# ---- オンライン対戦のやり取りはキャッシュしない ----
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# ---- HTML・Service Worker・プログラム・データは毎回確認する ----
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/data/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/css/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

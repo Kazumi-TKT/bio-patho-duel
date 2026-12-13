@@ -1,0 +1,19 @@
+{
+  "name": "BIO-PATHO DUEL｜植物病理学カードゲーム",
+  "short_name": "BIO-PATHO",
+  "description": "植物の免疫（PTI・ETI）、宿主特異性、植物と微生物の共生・競合を遊びながら学ぶ教育用カードゲーム。",
+  "lang": "ja",
+  "start_url": "./index.html",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f1511",
+  "theme_color": "#0f1511",
+  "categories": ["education", "games"],
+  "icons": [
+    { "src": "images/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "images/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "images/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

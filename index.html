@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1511">
+<meta name="description" content="植物病理学を学ぶための教育用対戦カードゲーム。PTI・ETI・宿主特異性・共生と競合を遊びながら学べます。">
+<title>BIO-PATHO DUEL｜植物病理学カードゲーム</title>
+
+<!-- =====================================================================
+     アプリのバージョン番号はこの1か所だけを書き換えます。
+     CSS・JSの読み込みと（フェーズ3以降の）Service Worker のキャッシュ名に使います。
+     カードデータを修正したら、必ずこの番号を上げてください。
+     ===================================================================== -->
+<script>window.APP_VERSION = "1.5.0";</script>
+
+<link rel="stylesheet" href="css/style.css?v=1.5.0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="images/icons/icon-192.png">
+<link rel="apple-touch-icon" href="images/icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BIO-PATHO">
+</head>
+<body>
+
+<div id="app">
+  <div id="home" class="screen active"></div>
+  <div id="battle" class="screen"></div>
+  <div id="result" class="screen"></div>
+  <div id="codex" class="screen"></div>
+  <div id="howto" class="screen"></div>
+  <div id="settings" class="screen"></div>
+  <div id="shop" class="screen"></div>
+  <div id="deck" class="screen"></div>
+  <div id="online" class="screen"></div>
+  <div id="maker" class="screen"></div>
+
+  <nav id="nav">
+    <button data-screen="home" class="on"><i>🏠</i>ホーム</button>
+    <button data-screen="deck"><i>🎴</i>デッキ</button>
+    <button data-screen="shop"><i>🛒</i>ショップ</button>
+    <button data-screen="codex"><i>📚</i>図鑑</button>
+    <button data-screen="settings"><i>⚙️</i>設定</button>
+  </nav>
+</div>
+
+<div id="sheetbg" class="sheet-bg"></div>
+<div id="sheet" class="sheet"></div>
+<div id="fx"></div>
+<div id="updatebar"><span>🔄 新しいバージョンがあります</span><button id="updatebtn">タップで更新</button></div>
+<div id="reveal"></div>
+<div id="tapnext"><span>▶ タップで進む</span></div>
+
+<!-- データ（カードの修正・追加は data/cards.js だけで完結します） -->
+<script src="data/cards.js?v=1.5.0"></script>
+<script src="data/plants.js?v=1.5.0"></script>
+<script src="data/weather.js?v=1.5.0"></script>
+<script src="data/npcs.js?v=1.5.0"></script>
+<!-- プログラム -->
+<script src="js/effects.js?v=1.5.0"></script>
+<script src="js/engine.js?v=1.5.0"></script>
+<script src="js/cpu.js?v=1.5.0"></script>
+<script src="js/storage.js?v=1.5.0"></script>
+<script src="js/online.js?v=1.5.0"></script>
+<script src="js/imagedb.js?v=1.5.0"></script>
+<script src="js/maker.js?v=1.5.0"></script>
+<script src="js/ui.js?v=1.5.0"></script>
+
+<!-- =====================================================================
+     Service Worker（オフライン対応と更新の反映）
+     ローカルで index.html を直接開いたときは登録しません。
+     ===================================================================== -->
+<script>
+(function () {
+  if (!("serviceWorker" in navigator)) return;
+  if (location.protocol !== "http:" && location.protocol !== "https:") return;
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js?v=" + window.APP_VERSION).then(function (reg) {
+      function watch(w) {
+        if (!w) return;
+        w.addEventListener("statechange", function () {
+          if (w.state === "installed" && navigator.serviceWorker.controller) {
+            if (window.UI && window.UI.showUpdateBanner) window.UI.showUpdateBanner(reg);
+          }
+        });
+      }
+      if (reg.waiting && navigator.serviceWorker.controller) {
+        if (window.UI && window.UI.showUpdateBanner) window.UI.showUpdateBanner(reg);
+      }
+      reg.addEventListener("updatefound", function () { watch(reg.installing); });
+      setInterval(function () { reg.update(); }, 60 * 60 * 1000);
+    }).catch(function () { /* 登録できなくてもゲームは動く */ });
+
+    // 初回の登録では再読み込みしない（更新で入れ替わったときだけ読み直す）
+    var hadController = !!navigator.serviceWorker.controller;
+    var reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!hadController || reloaded) return;
+      reloaded = true;
+      location.reload();
+    });
+  });
+})();
+
+/* ---------------------------------------------------------------------
+ * 新しい版の検知
+ * index.html の window.APP_VERSION を読みに行き、いま動いている版と
+ * 違っていれば「更新があります」と表示します。
+ * （バージョン番号を index.html の1か所だけ書き換えれば反映されます）
+ * ------------------------------------------------------------------- */
+(function () {
+  function checkVersion() {
+    if (document.hidden) return;
+    fetch("index.html", { cache: "no-store" }).then(function (r) {
+      return r.ok ? r.text() : "";
+    }).then(function (t) {
+      var m = t.match(/APP_VERSION\s*=\s*"([^"]+)"/);
+      if (m && m[1] !== window.APP_VERSION && window.UI && window.UI.showUpdateBanner) {
+        window.UI.showUpdateBanner(null, m[1]);
+      }
+    }).catch(function () { /* オフラインなら何もしない */ });
+  }
+  window.checkAppVersion = checkVersion;
+  setTimeout(checkVersion, 20000);
+  setInterval(checkVersion, 30 * 60 * 1000);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) checkVersion();
+  });
+})();
+</script>
+</body>
+</html>
