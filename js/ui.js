@@ -239,6 +239,7 @@
       var e = $(s);
       if (e) e.classList.toggle("active", s === name);
     });
+    if (name !== "battle") { var bt = $("battle"); if (bt) bt.classList.remove("turn-me", "turn-opp"); }
     $("nav").classList.toggle("hide", name === "battle");
     Array.prototype.forEach.call($("nav").children, function (b) {
       b.classList.toggle("on", b.dataset.screen === name);
@@ -720,6 +721,30 @@
     setTimeout(cb, Math.round(SPEEDS[k] * (scale || 1)));
   }
 
+  /* ---------- 横から流れるキャプション ----------
+   * ターンの交代、天候の変化、試合開始などの「場面の切り替え」を知らせます。
+   * ------------------------------------------------------------------ */
+  function showBanner(text, kind, cb) {
+    var bar = $("banner");
+    if (!bar) { if (cb) cb(); return; }
+    bar.className = "banner " + (kind || "");
+    bar.innerHTML = esc(text);
+    // いったん消してから入れ直すことで、同じ文でも必ず動かす
+    bar.classList.remove("in");
+    void bar.offsetWidth;
+    bar.classList.add("in");
+    var hold = speedKey() === "tap" ? 900 : Math.max(900, SPEEDS[speedKey()] * 1.1);
+    setTimeout(function () { bar.classList.remove("in"); }, hold);
+    if (cb) setTimeout(cb, Math.min(hold, 1100));
+  }
+  UI.showBanner = showBanner;
+
+  // 手番が替わったことを知らせる
+  function turnBanner(who, cb) {
+    var mine = (who === ME());
+    showBanner(mine ? "あなたのターン" : "相手のターン", mine ? "me" : "opp", cb);
+  }
+
   function fx(text) {
     if (!window.Save.data.settings.fx) return;
     var box = $("fx");
@@ -768,14 +793,52 @@
       if (i >= steps.length) { onDone(); return; }
       var s = steps[i++];
       if (UI.game.over && s.kind !== "turnend") { onDone(); return; }
-      if (!s.text) { s.run(); renderBattle(); next(); return; }
+      if (!s.text) {
+        if (s.kind === "turnend") {
+          // ここで天候が変わったり、手番が交代したりする
+          var wxB = UI.game.weather, actB = UI.game.active;
+          s.run();
+          renderBattle();
+          var afterWx = function () {
+            if (!UI.game.over && UI.game.active !== actB) turnBanner(UI.game.active, next);
+            else next();
+          };
+          if (UI.game.weather !== wxB) {
+            showBanner("天候が " + UI.game.weatherInfo().name + " に変わった", "wx", afterWx);
+          } else afterWx();
+          return;
+        }
+        var bf = uidSnapshot();
+        s.run();
+        markNew(bf);
+        renderBattle();
+        collectGhosts();
+        next();
+        return;
+      }
       announce(s.text, s.kind);
       if (s.kind === "damage") fx(s.text.split("（")[0]);
       renderBattle();
+      // 攻撃するユニットを相手のほうへ動かし、受ける側のHPバーを光らせる
+      if ((s.kind === "damage" || s.kind === "blocked") && s.uid) {
+        var el2 = document.querySelector('#battle [data-uid="' + s.uid + '"]');
+        if (el2) {
+          el2.classList.add(s.attacker === ME() ? "fx-strike-up" : "fx-strike-down");
+          if (s.kind === "blocked") el2.classList.add("fx-guard");
+        }
+        if (s.kind === "damage") {
+          var bars = document.querySelectorAll("#battle .hpbar");
+          var bar = (s.defender === ME()) ? bars[bars.length - 1] : bars[0];
+          if (bar) { bar.classList.add("fx-hit"); }
+        }
+      }
       waitStep(function () {
         var mark = UI.game.log.length;
+        var before = uidSnapshot();
         s.run();
+        markNew(before);
         renderBattle();
+        collectGhosts();
         flushLogs(mark, next);
       });
     })();
@@ -842,16 +905,21 @@
     showScreen("battle");
     renderBattle();
     showStartOverlay(function () {
-      UI.busy = false;
       renderBattle();
-      if (UI.game.active === 1) cpuTurn();
+      turnBanner(UI.game.active, function () {
+        UI.busy = false;
+        renderBattle();
+        if (UI.game.active === OPP()) cpuTurn();
+      });
     });
   }
   UI.startBattle = startBattle;
 
   function unitNode(unit, defIdx, selectable) {
     var g = UI.game;
-    var e = el("div", "unit" + (unit.owner === ME() ? " mine" : ""));
+    var e = el("div", "unit" + (unit.owner === ME() ? " mine" : "") +
+      (UI.newUids && UI.newUids[unit.uid] ? " fx-appear" : ""));
+    if (unit.uid) e.dataset.uid = unit.uid;
     e.appendChild(el("div", "u-em", unit.card.emoji || "🦠"));
     e.appendChild(el("div", "u-nm", esc(shortName(unit.card.name))));
     var r = g.unitDamage(unit, defIdx);
@@ -872,6 +940,7 @@
 
   function slotRow(units, count, defIdx, cls, selectable, lockedSlots) {
     var row = el("div", "slots");
+    var ghosts = ghostsFor(cls, defIdx);   // 消えたカードの残像（空きスロットに順に置く）
     for (var i = 0; i < count; i++) {
       var locked = lockedSlots && i >= count - lockedSlots;
       var s = el("div", "slot " + cls + (locked ? " locked" : ""));
@@ -882,7 +951,8 @@
             if (selectable && isSelectable(units[i])) s.classList.add("selectable");
           } else {
             var fcard = units[i].card;
-            var fe = el("div", "unit");
+            var fe = el("div", "unit" + (UI.newUids && UI.newUids[units[i].uid] ? " fx-appear" : ""));
+            if (units[i].uid) fe.dataset.uid = units[i].uid;
             fe.appendChild(el("div", "u-em", fcard.emoji || "🧬"));
             fe.appendChild(el("div", "u-nm", esc(shortName(fcard.name))));
             fe.addEventListener("click", function () { openCardSheet(fcard, {}); });
@@ -890,11 +960,71 @@
           }
         }
       } else {
-        s.textContent = locked ? "使用不可" : (cls === "disease" ? "病害スロット" : "空き");
+        var gh = ghosts.shift();
+        if (gh) {
+          var ge = el("div", "unit fx-leave");
+          ge.appendChild(el("div", "u-em", gh.emoji || "🦠"));
+          ge.appendChild(el("div", "u-nm", esc(shortName(cardNameOf(gh.cardId)))));
+          ge.appendChild(el("div", "u-gone", "消滅"));
+          s.appendChild(ge);
+        } else {
+          s.textContent = locked ? "使用不可" : (cls === "disease" ? "病害スロット" : "空き");
+        }
       }
       row.appendChild(s);
     }
     return row;
+  }
+
+  function cardNameOf(id) {
+    var c = window.Engine.byId(id);
+    return c ? c.name : id;
+  }
+
+  // この列に出す残像の一覧
+  function ghostsFor(cls, defIdx) {
+    if (!UI.ghosts || !UI.ghosts.length) return [];
+    var zone = (cls === "disease") ? "disease" : "field";
+    return UI.ghosts.filter(function (g) {
+      return g.zone === zone && g.defIdx === defIdx;
+    });
+  }
+
+  // 直前の操作で場を離れたカードを拾って、残像として表示する
+  function collectGhosts() {
+    var g = UI.game;
+    if (!g) return;
+    var mark = UI.removedMark || 0;
+    if (g.removed.length > mark) {
+      UI.ghosts = g.removed.slice(mark);
+      UI.removedMark = g.removed.length;
+      renderBattle();
+      setTimeout(function () {
+        UI.ghosts = [];
+        if (UI.screen === "battle") renderBattle();
+      }, 900);
+    }
+  }
+
+  // 場に出たばかりのカードに印をつける
+  function markNew(before) {
+    var g = UI.game, now = {};
+    [0, 1].forEach(function (i) {
+      g.players[i].disease.forEach(function (u) { if (u.uid && !before[u.uid]) now[u.uid] = true; });
+      g.players[i].field.forEach(function (f) { if (f.uid && !before[f.uid]) now[f.uid] = true; });
+    });
+    UI.newUids = now;
+    setTimeout(function () { UI.newUids = null; }, 900);
+  }
+
+  function uidSnapshot() {
+    var g = UI.game, m = {};
+    if (!g) return m;
+    [0, 1].forEach(function (i) {
+      g.players[i].disease.forEach(function (u) { if (u.uid) m[u.uid] = true; });
+      g.players[i].field.forEach(function (f) { if (f.uid) m[f.uid] = true; });
+    });
+    return m;
   }
 
   function isSelectable(unit) {
@@ -945,6 +1075,8 @@
     if (!g) return;
     var b = $("battle");
     b.innerHTML = "";
+    // 手番によって画面全体の色みを変える（自分=青、相手=赤）
+    b.className = "screen active " + (g.over ? "" : (g.active === ME() ? "turn-me" : "turn-opp"));
     var me = g.players[ME()], op = g.players[OPP()];
 
     b.appendChild(el("div", "wx-bg wx-" + g.weather));
@@ -1119,13 +1251,26 @@
     renderBattle();
     showReveal(who, card, function () {
       var mark = g.log.length;
+      var before = uidSnapshot();
+      var wxBefore = g.weather;
       g.play(who, card, choice);
+      markNew(before);          // 置かれたカードをフェードインさせる
       renderBattle();
-      flushLogs(mark, function () {
+      collectGhosts();          // 消えたカードをフェードアウトさせる
+      var afterLogs = function () {
         g.cleanupUnits();
+        collectGhosts();
         renderBattle();
         done();
-      }, line);
+      };
+      if (g.weather !== wxBefore) {
+        // 天候カードで天気が変わったときも、場面の切り替えを知らせる
+        flushLogs(mark, function () {
+          showBanner("天候が " + g.weatherInfo().name + " に変わった", "wx", afterLogs);
+        }, line);
+      } else {
+        flushLogs(mark, afterLogs, line);
+      }
     });
   }
 
@@ -1305,9 +1450,12 @@
     showScreen("battle");
     renderBattle();
     showStartOverlay(function () {
-      UI.busy = false;
       renderBattle();
-      startOnlineLoop();
+      turnBanner(UI.game.active, function () {
+        UI.busy = false;
+        renderBattle();
+        startOnlineLoop();
+      });
     });
   }
 

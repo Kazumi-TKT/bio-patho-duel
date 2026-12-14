@@ -75,6 +75,8 @@
     this.log = [];
     this.gimmicks = {};
     this.synergyCount = 0;
+    this.uidSeq = 0;        // 場に出たカードの通し番号（画面の演出で使う）
+    this.removed = [];      // 場を離れたカードの記録（フェードアウト演出で使う）
     this.over = false;
     this.winner = null;      // 0 / 1 / "draw"
     this.turn = 1;
@@ -244,7 +246,7 @@
 
     // --- 置き場所の処理 ---
     if (card.zone === "disease") {
-      var unit = { card: card, owner: i, bonus: 0, effector: null, etiDone: false, idle: 0 };
+      var unit = { card: card, owner: i, bonus: 0, effector: null, etiDone: false, idle: 0, uid: ++this.uidSeq };
       if (p.resistBonus) { unit.bonus += 1; p.resistBonus = false; }
       o.disease.push(unit);
       ctx.placedUnit = unit;
@@ -256,7 +258,7 @@
         this.flagGimmick("非宿主抵抗性");
       }
     } else if (card.zone === "field") {
-      p.field.push({ card: card });
+      p.field.push({ card: card, uid: ++this.uidSeq });
     } else if (card.zone === "trap") {
       p.trap = card;
       this.addLog(p.tag + " トラップを伏せた");
@@ -369,6 +371,7 @@
         if (raw > 0 && !idleOut) continue;
         p.disease.splice(k, 1);
         self.players[u.owner].discard.push(u.card);
+        self.removed.push({ cardId: u.card.id, emoji: u.card.emoji, defIdx: p.index, index: k, zone: "disease" });
         removed.push(u);
         self.addLog(u.card.name.split("（")[0] + " 消滅（" +
           (raw <= 0 ? "病斑が治まった" : "定着できず") + "）");
@@ -420,6 +423,10 @@
       var nm = unit.card.name.split("（")[0];
       steps.push({
         kind: dmg > 0 ? "damage" : "blocked",
+        uid: unit.uid,          // 攻撃の動きをつけるユニット
+        attacker: i,            // 攻めている側
+        defender: o,            // 受けている側
+        dmg: dmg,
         text: dmg > 0
           ? nm + "の影響！　" + op.tag + " HP −" + dmg
           : nm + "の影響を抑えた",
@@ -491,6 +498,7 @@
     if (k >= 0) {
       d.disease.splice(k, 1);
       this.players[unit.owner].discard.push(unit.card);
+      this.removed.push({ cardId: unit.card.id, emoji: unit.card.emoji, defIdx: defIdx, index: k, zone: "disease" });
     }
   };
 

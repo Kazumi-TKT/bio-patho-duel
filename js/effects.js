@@ -201,6 +201,8 @@
           if (e.ids.indexOf(me.field[k].card.id) >= 0) {
             log(me.field[k].card.name.split("（")[0] + " は捕食された");
             me.discard.push(me.field[k].card);
+            G.removed.push({ cardId: me.field[k].card.id, emoji: me.field[k].card.emoji,
+                             defIdx: ctx.me, index: k, zone: "field" });
             me.field.splice(k, 1);
           }
         }
