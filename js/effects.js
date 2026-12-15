@@ -132,7 +132,10 @@
       case "heal": {
         var t = e.to === "opp" ? op : me;
         var before = t.hp;
-        t.hp = Math.min(t.maxHp, t.hp + e.value);
+        // 植物の特性による上乗せ（ジャガイモの塊茎など）
+        // 塊茎などの上乗せは「カードを使ったときの回復」にだけ乗る
+        var bonus = (e.value > 0 && t.plant.healBonus && ctx.phase !== "end") ? t.plant.healBonus : 0;
+        t.hp = Math.min(t.maxHp, t.hp + e.value + bonus);
         if (t.hp !== before) log(t.tag + " HP +" + (t.hp - before));
         break;
       }

@@ -22,7 +22,7 @@ const W = global.window;
 const TYPE_LABEL = {
   disease_agent: "病害要因", defense: "防御", symbiont: "共生微生物",
   metabolite: "分泌物質／代謝産物", environment: "天候", farmer: "農家",
-  fertilizer: "肥料", special: "特殊"
+  fertilizer: "肥料", special: "特殊", pest: "害虫"
 };
 const RARITY_LABEL = { common: "コモン", rare: "レア", superrare: "スーパーレア" };
 const LIFESTYLE_LABEL = {
@@ -123,7 +123,7 @@ P("");
 /* ---------- カードごとの詳細 ---------- */
 P("## カードごとの詳細");
 P("");
-const order = ["disease_agent", "defense", "symbiont", "metabolite", "environment", "fertilizer", "farmer", "special"];
+const order = ["disease_agent", "defense", "symbiont", "metabolite", "environment", "fertilizer", "farmer", "pest", "special"];
 order.forEach((type) => {
   const list = cards.filter((c) => c.type === type);
   if (!list.length) return;

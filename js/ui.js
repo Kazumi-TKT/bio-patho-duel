@@ -20,15 +20,15 @@
   var TYPE_LABEL = {
     disease_agent: "病害要因", defense: "防御", symbiont: "共生微生物",
     metabolite: "分泌物質", environment: "天候", farmer: "農家",
-    fertilizer: "肥料", special: "特殊"
+    fertilizer: "肥料", special: "特殊", pest: "害虫"
   };
   var TYPE_SHORT = {
     disease_agent: "病", defense: "防", symbiont: "共", metabolite: "物",
-    environment: "天", farmer: "農", fertilizer: "肥", special: "特"
+    environment: "天", farmer: "農", fertilizer: "肥", special: "特", pest: "虫"
   };
   var TYPE_CLASS = {
     disease_agent: "dis", defense: "def", symbiont: "sym", metabolite: "met",
-    environment: "env", farmer: "frm", fertilizer: "fer", special: "spc"
+    environment: "env", farmer: "frm", fertilizer: "fer", special: "spc", pest: "pst"
   };
   var RARITY_LABEL = { common: "コモン", rare: "レア", superrare: "スーパーレア" };
   var LIFESTYLE_LABEL = {
@@ -472,36 +472,86 @@
     sc.appendChild(b);
   }
 
+  /* ---------- パックを1枚ずつめくる ----------
+   * 裏向きのカードをタップすると、1枚ずつ表になります。
+   * ------------------------------------------------------------------ */
   function showPackResult(got) {
+    var idx = 0;
     openSheet(function (sh) {
-      sh.appendChild(el("h3", "center", "🎴 パックの結果"));
-      var grid = el("div", "grid");
-      grid.style.justifyContent = "center";
-      got.forEach(function (g) {
-        var wrap = el("div");
-        wrap.style.cssText = "position:relative;text-align:center";
-        wrap.appendChild(cardNode(g.card, {}));
-        var tagTxt = g.res.duplicate ? "＋" + g.res.coins + "コイン" : (g.res.isNew ? "NEW!" : "追加");
-        var t = el("div", g.res.duplicate ? "dim" : "newtag", tagTxt);
-        t.style.fontSize = ".68rem";
-        wrap.appendChild(t);
-        grid.appendChild(wrap);
-      });
-      sh.appendChild(grid);
-      sh.appendChild(el("p", "center dim", "所持コイン：🪙 " + window.Save.data.coins));
-      var again = el("button", "btn primary", "もう1回引く（" + PACK.price + "コイン）");
-      again.disabled = !window.Save.canPay(PACK.price);
-      again.addEventListener("click", function () {
-        if (!window.Save.pay(PACK.price)) return;
-        showPackResult(drawPack());
-      });
-      sh.appendChild(again);
-      var toDeck = el("button", "btn sub", "デッキ編集へ");
-      toDeck.addEventListener("click", function () { closeSheet(); renderDeckList(); showScreen("deck"); });
-      sh.appendChild(toDeck);
-      var cb = el("button", "btn sub", "閉じる");
-      cb.addEventListener("click", function () { closeSheet(); renderShop(); });
-      sh.appendChild(cb);
+      sh.appendChild(el("h3", "center", "🎴 カードパック"));
+      var stage = el("div", "packstage");
+      sh.appendChild(stage);
+      var hint = el("div", "center dim", "カードをタップしてめくってください（" + got.length + "枚）");
+      sh.appendChild(hint);
+      var done = el("div");
+      sh.appendChild(done);
+
+      function showNext() {
+        stage.innerHTML = "";
+        if (idx >= got.length) { finish(); return; }
+        var g = got[idx];
+        var wrap = el("div", "packcard");
+        var back = el("div", "packback", "<span>BIO<br>PATHO</span>");
+        wrap.appendChild(back);
+        hint.textContent = (idx + 1) + " / " + got.length + " 枚目　タップしてめくる";
+        wrap.addEventListener("click", function () {
+          if (wrap.classList.contains("opened")) return;
+          wrap.classList.add("opened");
+          back.classList.add("fx-flip");
+          setTimeout(function () {
+            wrap.innerHTML = "";
+            var face = el("div", "packface " + g.card.rarity);
+            face.appendChild(cardNode(g.card, { noTap: true, big: true }));
+            var tag = el("div", "packtag " + (g.res.duplicate ? "dup" : (g.res.isNew ? "new" : "")),
+              g.res.duplicate ? "ダブり → 🪙 +" + g.res.coins :
+                (g.res.isNew ? "NEW！ はじめて入手" : "もう1枚 入手"));
+            face.appendChild(tag);
+            face.appendChild(el("div", "dim center", RARITY_LABEL[g.card.rarity]));
+            wrap.appendChild(face);
+            idx++;
+            hint.textContent = idx >= got.length ? "すべてめくりました" : "タップして次の1枚へ";
+            var go = el("button", "btn sub small", idx >= got.length ? "結果を見る" : "次の1枚 ▶");
+            go.addEventListener("click", function (ev) { ev.stopPropagation(); showNext(); });
+            wrap.appendChild(go);
+          }, 420);
+        });
+        stage.appendChild(wrap);
+      }
+
+      function finish() {
+        hint.textContent = "";
+        stage.innerHTML = "";
+        var grid = el("div", "grid");
+        grid.style.justifyContent = "center";
+        got.forEach(function (g) {
+          var w = el("div");
+          w.style.cssText = "text-align:center";
+          w.appendChild(cardNode(g.card, { mini: true }));
+          var t = el("div", g.res.duplicate ? "dim" : "newtag",
+            g.res.duplicate ? "＋" + g.res.coins : (g.res.isNew ? "NEW!" : "追加"));
+          t.style.fontSize = ".62rem";
+          w.appendChild(t);
+          grid.appendChild(w);
+        });
+        stage.appendChild(grid);
+        done.innerHTML = "";
+        done.appendChild(el("p", "center dim", "所持コイン：🪙 " + window.Save.data.coins));
+        var again = el("button", "btn primary", "もう1回引く（" + PACK.price + "コイン）");
+        again.disabled = !window.Save.canPay(PACK.price);
+        again.addEventListener("click", function () {
+          if (!window.Save.pay(PACK.price)) return;
+          showPackResult(drawPack());
+        });
+        done.appendChild(again);
+        var toDeck = el("button", "btn sub", "デッキ編集へ");
+        toDeck.addEventListener("click", function () { closeSheet(); renderDeckList(); showScreen("deck"); });
+        done.appendChild(toDeck);
+        var cb = el("button", "btn sub", "閉じる");
+        cb.addEventListener("click", function () { closeSheet(); renderShop(); });
+        done.appendChild(cb);
+      }
+
+      showNext();
     });
   }
 
@@ -745,6 +795,25 @@
     showBanner(mine ? "あなたのターン" : "相手のターン", mine ? "me" : "opp", cb);
   }
 
+  // 演出用の短い待ち（「タップで進む」でも自動で進む長さ）
+  function pause(ms, cb) {
+    var k = speedKey();
+    var scale = k === "fast" ? 0.6 : (k === "normal" ? 0.85 : 1);
+    setTimeout(cb, Math.round(ms * scale));
+  }
+
+  // 指定したカード（通し番号）を一時的に光らせる
+  function highlight(uids, cls, ms, cb) {
+    UI.hlUids = {};
+    (uids || []).forEach(function (u) { if (u) UI.hlUids[u] = cls; });
+    renderBattle();
+    pause(ms || 700, function () {
+      UI.hlUids = null;
+      renderBattle();
+      if (cb) cb();
+    });
+  }
+
   function fx(text) {
     if (!window.Save.data.settings.fx) return;
     var box = $("fx");
@@ -804,7 +873,9 @@
             else next();
           };
           if (UI.game.weather !== wxB) {
-            showBanner("天候が " + UI.game.weatherInfo().name + " に変わった", "wx", afterWx);
+            showBanner("天候が " + UI.game.weatherInfo().name + " に変わった", "wx", function () {
+              weatherImpact(wxB, UI.game.weather, afterWx);
+            });
           } else afterWx();
           return;
         }
@@ -816,23 +887,35 @@
         next();
         return;
       }
+      // ---- QS上昇：テロップ → 対象の細菌 → QSの数値、の順に見せる ----
+      if (s.kind === "qs") {
+        announce(s.text, "qs");
+        renderBattle();
+        showBanner("QS上昇！", "qs", function () {
+          highlight(s.uids, "fx-qs", 900, function () {
+            var mark = UI.game.log.length;
+            s.run();
+            UI.qsBurst = { who: s.who, gain: s.gain, until: Date.now() + 1400 };
+            renderBattle();
+            pause(1300, function () {
+              UI.qsBurst = null;
+              renderBattle();
+              flushLogs(mark, next);
+            });
+          });
+        });
+        return;
+      }
+
       announce(s.text, s.kind);
       if (s.kind === "damage") fx(s.text.split("（")[0]);
       renderBattle();
-      // 攻撃するユニットを相手のほうへ動かし、受ける側のHPバーを光らせる
+      // 攻撃するユニットを相手のほうへ動かす
       if ((s.kind === "damage" || s.kind === "blocked") && s.uid) {
         var el2 = document.querySelector('#battle [data-uid="' + s.uid + '"]');
-        if (el2) {
-          el2.classList.add(s.attacker === ME() ? "fx-strike-up" : "fx-strike-down");
-          if (s.kind === "blocked") el2.classList.add("fx-guard");
-        }
-        if (s.kind === "damage") {
-          var bars = document.querySelectorAll("#battle .hpbar");
-          var bar = (s.defender === ME()) ? bars[bars.length - 1] : bars[0];
-          if (bar) { bar.classList.add("fx-hit"); }
-        }
+        if (el2) el2.classList.add(s.attacker === ME() ? "fx-strike-up" : "fx-strike-down");
       }
-      waitStep(function () {
+      var applyStep = function () {
         var mark = UI.game.log.length;
         var before = uidSnapshot();
         s.run();
@@ -840,7 +923,42 @@
         renderBattle();
         collectGhosts();
         flushLogs(mark, next);
-      });
+      };
+      var afterStrike = function () {
+        // ---- 守りの演出：PTIや植物の特性が効いたカードを目立たせる ----
+        var hasDefense = s.pti || s.trait || s.kind === "blocked";
+        if (!hasDefense) {
+          if (s.kind === "damage") {
+            var bars = document.querySelectorAll("#battle .hpbar");
+            var bar = (s.defender === ME()) ? bars[bars.length - 1] : bars[0];
+            if (bar) bar.classList.add("fx-hit");
+          }
+          applyStep();
+          return;
+        }
+        var label = s.pti ? "PTI：受容体がPAMPを認識して防いだ"
+          : (s.trait ? (s.traitLabel || "植物の特性") + " で弱めた" : "影響を抑えた");
+        announce(label, "blocked");
+        if (s.ptiUid) {
+          UI.hlUids = {};
+          UI.hlUids[s.ptiUid] = "fx-defend";
+        }
+        if (s.trait) UI.defendPlant = s.defender;
+        var u2 = document.querySelector('#battle [data-uid="' + s.uid + '"]');
+        if (u2) u2.classList.add("fx-guard");
+        renderBattle();
+        pause(900, function () {
+          UI.hlUids = null;
+          UI.defendPlant = null;
+          if (s.kind === "damage") {
+            var bars2 = document.querySelectorAll("#battle .hpbar");
+            var bar2 = (s.defender === ME()) ? bars2[bars2.length - 1] : bars2[0];
+            if (bar2) bar2.classList.add("fx-hit");
+          }
+          applyStep();
+        });
+      };
+      waitStep(afterStrike);
     })();
   }
 
@@ -885,6 +1003,31 @@
     }, 1.8);
   }
 
+  /* ---------- 天候の影響を1体ずつ見せる ----------
+   * 天候が変わったとき、強くなる菌・弱くなる菌を順番に光らせます。
+   * ------------------------------------------------------------------ */
+  function weatherImpact(oldW, newW, cb) {
+    var g = UI.game;
+    if (!g || oldW === newW) { cb(); return; }
+    var list = [];
+    [0, 1].forEach(function (di) {
+      g.players[di].disease.forEach(function (u) {
+        var w = u.card.unit.weather || {};
+        var a = w[oldW] || 1, b = w[newW] || 1;
+        if (a !== b) list.push({ uid: u.uid, up: b > a, name: shortName(u.card.name), mul: b });
+      });
+    });
+    if (!list.length) { cb(); return; }
+    var i = 0;
+    (function nextOne() {
+      if (i >= list.length) { UI.hlUids = null; renderBattle(); cb(); return; }
+      var x = list[i++];
+      announce(x.name + " は " + g.weatherInfo().name + " で" + (x.up ? "強くなった（×" + x.mul + "）" : "弱くなった（×" + x.mul + "）"),
+        x.up ? "damage" : "blocked");
+      highlight([x.uid], x.up ? "fx-wx-up" : "fx-wx-down", 850, nextOne);
+    })();
+  }
+
   function startBattle() {
     UI.mode = "npc";
     UI.me = 0;
@@ -900,6 +1043,7 @@
     });
     UI.targetMode = null;
     UI.busy = true;
+    resetVals();
     announce("ゲームスタート！　天候 " + UI.game.weatherInfo().name +
       "／先攻 " + UI.game.players[UI.game.first].tag, "info");
     showScreen("battle");
@@ -918,7 +1062,8 @@
   function unitNode(unit, defIdx, selectable) {
     var g = UI.game;
     var e = el("div", "unit" + (unit.owner === ME() ? " mine" : "") +
-      (UI.newUids && UI.newUids[unit.uid] ? " fx-appear" : ""));
+      (UI.newUids && UI.newUids[unit.uid] ? " fx-appear" : "") +
+      (UI.hlUids && UI.hlUids[unit.uid] ? " " + UI.hlUids[unit.uid] : ""));
     if (unit.uid) e.dataset.uid = unit.uid;
     e.appendChild(el("div", "u-em", unit.card.emoji || "🦠"));
     e.appendChild(el("div", "u-nm", esc(shortName(unit.card.name))));
@@ -951,7 +1096,8 @@
             if (selectable && isSelectable(units[i])) s.classList.add("selectable");
           } else {
             var fcard = units[i].card;
-            var fe = el("div", "unit" + (UI.newUids && UI.newUids[units[i].uid] ? " fx-appear" : ""));
+            var fe = el("div", "unit" + (UI.newUids && UI.newUids[units[i].uid] ? " fx-appear" : "") +
+              (UI.hlUids && UI.hlUids[units[i].uid] ? " " + UI.hlUids[units[i].uid] : ""));
             if (units[i].uid) fe.dataset.uid = units[i].uid;
             fe.appendChild(el("div", "u-em", fcard.emoji || "🧬"));
             fe.appendChild(el("div", "u-nm", esc(shortName(fcard.name))));
@@ -1029,13 +1175,38 @@
 
   function isSelectable(unit) {
     if (!UI.targetMode) return false;
-    if (UI.targetMode.kind === "myUnitOnOpp") return unit.owner === ME();
-    if (UI.targetMode.kind === "unitOnMe") return unit.owner === OPP();
+    if (UI.targetMode.kind === "myUnitOnOpp" || UI.targetMode.kind === "unitOnMe") {
+      return window.Engine.canTargetUnit(UI.targetMode.card, unit, ME());
+    }
     return false;
   }
 
+  /* ---------- 値が変わったところを光らせる ----------
+   * HP・防御レベル・QSが変わったとき、その数字を一時的に目立たせ、
+   * 増減の量（+2 / −3）を横に出します。何がどこに効いたのかを追えるようにする表示です。
+   * ------------------------------------------------------------------ */
+  function numSpan(pi, key, label, value, cls) {
+    var k = pi + "-" + key;
+    UI.prevVals = UI.prevVals || {};
+    UI.valFlash = UI.valFlash || {};
+    var raw = (typeof value === "string") ? parseInt(value, 10) : value;
+    if (UI.prevVals[k] === undefined) UI.prevVals[k] = raw;
+    else if (UI.prevVals[k] !== raw) {
+      UI.valFlash[k] = { delta: raw - UI.prevVals[k], until: Date.now() + 1400 };
+      UI.prevVals[k] = raw;
+    }
+    var f = UI.valFlash[k];
+    var on = f && f.until > Date.now();
+    var dir = on ? (f.delta > 0 ? " up" : " down") : "";
+    var badge = on ? "<i class='delta" + dir + "'>" + (f.delta > 0 ? "+" : "−") + Math.abs(f.delta) + "</i>" : "";
+    return "<span class='" + (cls || "") + (on ? " fx-num" + dir : "") + "'>" + label +
+      " <b>" + value + "</b>" + badge + "</span>";
+  }
+
+  function resetVals() { UI.prevVals = {}; UI.valFlash = {}; }
+
   function plantBar(p, isOpp) {
-    var box = el("div", "plantbar");
+    var box = el("div", "plantbar" + (UI.defendPlant === p.index ? " fx-defend-plant" : ""));
     var face = el("div", "face");
     face.textContent = p.plant.emoji;
     box.appendChild(face);
@@ -1049,20 +1220,32 @@
     i.style.width = Math.max(0, Math.min(100, p.hp / p.maxHp * 100)) + "%";
     bar.appendChild(i);
     info.appendChild(bar);
-    var st = el("div", "stats");
-    var parts = [
-      "<span>HP <b>" + Math.max(0, p.hp) + "/" + p.maxHp + "</b></span>",
-      "<span>防御 <b>" + p.defense + "</b></span>",
-      "<span class='qs" + (p.qs >= window.Engine.RULES.qsThreshold ? " on" : "") + "'>QS <b>" + p.qs + "</b></span>",
-      "<span>手札 <b>" + p.hand.length + "</b></span>",
-      "<span>山札 <b>" + p.deck.length + "</b></span>"
-    ];
-    if (p.hormone) parts.push("<span class='st-on'>" + p.hormone + "優勢</span>");
-    if (p.nitrogen > 0) parts.push("<span class='st-on'>窒素過多</span>");
-    if (p.prrDisabled > 0) parts.push("<span class='st-on'>PRR停止</span>");
-    if (p.gm) parts.push("<span class='st-on'>GM導入</span>");
-    st.innerHTML = parts.join("");
+    var qsBig = UI.qsBurst && UI.qsBurst.who === p.index && UI.qsBurst.until > Date.now();
+    var st = el("div", "stats" + (qsBig ? " qsburst" : ""));
+    st.innerHTML =
+      numSpan(p.index, "hp", "HP", Math.max(0, p.hp) + "/" + p.maxHp) +
+      numSpan(p.index, "def", "防御", p.defense) +
+      numSpan(p.index, "qs", "QS", p.qs,
+        (p.qs >= window.Engine.RULES.qsThreshold ? "qs on" : "qs") + (qsBig ? " fx-qsnum" : "")) +
+      "<span>手札 <b>" + p.hand.length + "</b></span>" +
+      "<span>山札 <b>" + p.deck.length + "</b></span>";
     info.appendChild(st);
+
+    // ---- 状態変化はまとめて別枠に（黄色）----
+    var states = [];
+    if (p.hormone) states.push(p.hormone === "SA" ? "SAシグナル優勢" : "JAシグナル優勢");
+    if (p.qs >= window.Engine.RULES.qsThreshold) states.push("QS発動中");
+    if (p.nitrogen > 0) states.push("窒素過多");
+    if (p.prrDisabled > 0) states.push("PRR停止 残り" + p.prrDisabled);
+    if (p.gm) states.push("GM導入（コスト−1）");
+    if (p.lockedSlots > 0) states.push("自陣" + p.lockedSlots + "枠が使用不可");
+    if (p.resistNext) states.push("耐性株：次は打ち消されない");
+    if (p.trap) states.push("トラップ設置");
+    if (states.length) {
+      var sb = el("div", "statusbox");
+      states.forEach(function (t) { sb.appendChild(el("span", "stchip", esc(t))); });
+      info.appendChild(sb);
+    }
     box.appendChild(info);
     var pb = el("button", "btn sub small", "詳細");
     pb.addEventListener("click", function () { openInfoSheet(p.plant, p.plant.name + "（" + p.plant.family + "）", p.plant.trait); });
@@ -1264,9 +1447,11 @@
         done();
       };
       if (g.weather !== wxBefore) {
-        // 天候カードで天気が変わったときも、場面の切り替えを知らせる
+        // 天候カードで天気が変わったときも、場面の切り替えと影響を知らせる
         flushLogs(mark, function () {
-          showBanner("天候が " + g.weatherInfo().name + " に変わった", "wx", afterLogs);
+          showBanner("天候が " + g.weatherInfo().name + " に変わった", "wx", function () {
+            weatherImpact(wxBefore, g.weather, afterLogs);
+          });
         }, line);
       } else {
         flushLogs(mark, afterLogs, line);
@@ -1445,6 +1630,7 @@
     UI.game.players[OPP()].tag = "相手";
     UI.targetMode = null;
     UI.busy = true;
+    resetVals();
     announce("ゲームスタート！　天候 " + UI.game.weatherInfo().name +
       "／先攻 " + UI.game.players[UI.game.first].tag, "info");
     showScreen("battle");
@@ -1665,7 +1851,7 @@
       ["ジグザグモデル", "①病害要因はPAMP（flg22やキチン）を持ちます。対応するPRR受容体が自陣にあると、その影響は半分になります（PTI）。②エフェクターカードを使うとPTIをかいくぐり、相手の防御レベルも下げます。③ただし相手が対応するR遺伝子を持っていると、ETIが発動してそのユニットは大きく弱まります。④エフェクター変異カードで認識を逃れることもできます。"],
       ["SA/JAの拮抗", "SA系カードは活物寄生性・半活物寄生性に、JA/ET系カードは殺生性に強く効きます。片方を使うと、次の自分の手番までもう片方の効果が半分になります。"],
       ["過敏感反応（HR）", "自分の病害スロットのユニットを取り除けますが、HPが減り自陣スロット1枠が2ターン使えなくなります。殺生性の菌には逆効果です。"],
-      ["クオラムセンシング（QS）", "エンドフェーズに、相手の病害スロットにいる自分のユニットの数だけQSが増えます。QSが" +
+      ["クオラムセンシング（QS）", "エンドフェーズに、相手の病害スロットにいる自分の<b>細菌</b>の数だけQSが増えます（QSは細菌どうしのやり取りなので、糸状菌・卵菌では増えません）。QSが" +
         R.qsThreshold + "以上になると分泌物質やバイオフィルム系のカードが強化されます。クオラムクエンチングカードで下げられます。"],
       ["抗菌作用カード（トラップ）", "トラップ枠に伏せておくと、相手が次に微生物カード（病害要因・共生微生物）を出したとき自動で発動し、その効果を打ち消します。耐性株カードの効果を受けたカードは打ち消せません。"],
       ["病害スロットの回転", "病害要因ユニットは、①殺菌剤・ETI・SA/JAなどで素の影響値が0以下になると「病斑が治まった」として場を離れます。②PTIや非宿主抵抗性、防御レベルで実際のダメージを0に抑えたエンドが" +
@@ -1673,6 +1859,7 @@
       ["コインとカード集め", "試合が終わるとコインがもらえます（勝利100／引き分け60／敗北30）。HRやETIを発動するとボーナスがつき、初めて発動したときはさらに加算されます。コインはショップでカードパック（5枚入り・150コイン）に使えます。5枚目はレア以上が確定です。上限まで持っているカードが出たときはコインに変わります。"],
       ["デッキ編集", "デッキはちょうど20枚で保存できます。同名カードはコモン3枚、レア2枚、スーパーレア1枚までで、所持している枚数までしか入れられません。デッキは何個でも作れて、ホーム画面で使うデッキを選べます。"],
       ["友達と対戦（オンライン）", "ホーム画面の「友達と対戦」から、片方が部屋を作ると4桁の番号が出ます。相手がその番号を入れると対戦が始まります。やり取りするのは「どのカードを使ったか」という記録だけで、両方の端末が同じ盤面を再現します。対戦中はインターネット接続が必要です。部屋は1時間で消え、相手が60秒応答しないと中断になります。"],
+      ["植物の種類", "トマト（システミンでJA系が2倍）、キャベツ（グルコシノレートで殺生性に強い。菌根を作らない）、イネ（ケイ酸で糸状菌の影響−1。湛水で菌根菌が半減）、ブドウ（木本でHPが高いがコスト回復が遅い）、ジャガイモ（塊茎で回復カードの効果+1。ただしHPはやや低く、疫病菌と軟腐病菌の影響+1）の5種類から、試合ごとにランダムで決まります。"],
       ["カード作成", "ホーム画面の「カード作成」から、自分でカードを作れます。効果は用意された部品（回復・HP減少・防御レベル・QS・ドロー・ユニットの除去・天候変更など）と、相乗条件の部品（指定カードが場にある・植物の種類・天候・QSの値・タグなど）を組み合わせて作ります。画像も取り込めます（512×512のWebPに圧縮して端末内に保存）。作ったカードは図鑑とデッキ編集でそのまま使え、data/cards.js と同じ書式で書き出して正式なカードにもできます。"],
       ["天候", "天候は2ターンごとにランダムで変わり、天候カードで上書きできます。病害要因ごとに強化・弱体化します（青枯病菌は高温多湿、いもち病菌やべと病菌は長雨、うどんこ病菌は乾燥で強化）。"]
     ];

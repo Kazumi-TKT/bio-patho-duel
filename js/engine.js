@@ -33,6 +33,24 @@
   }
   Engine.byId = byId;
 
+  // そのユニットを、このカードの対象にできるか
+  // （付着器カードのように targetFilter を持つカードは、合うユニットだけを選べる）
+  Engine.canTargetUnit = function (card, unit, me) {
+    if (!unit) return false;
+    if (card.target === "myUnitOnOpp" && unit.owner !== me) return false;
+    if (card.target === "unitOnMe" && unit.owner === me) return false;
+    if (card.targetFilter) {
+      var f = card.targetFilter;
+      if (f.tags) {
+        for (var i = 0; i < f.tags.length; i++) {
+          if (unit.card.tags.indexOf(f.tags[i]) < 0) return false;
+        }
+      }
+      if (f.lifestyle && f.lifestyle.indexOf(unit.card.unit.lifestyle) < 0) return false;
+    }
+    return true;
+  };
+
   function plantByKey(k) {
     for (var i = 0; i < window.PLANT_DATA.length; i++) {
       if (window.PLANT_DATA[i].key === k) return window.PLANT_DATA[i];
@@ -197,7 +215,9 @@
     if (card.id === "SPC-004" && (p.autoclaveUsed || this.autoclaveUsed)) return false;
     if (card.target === "myUnitOnOpp") {
       var n = 0;
-      for (var k = 0; k < o.disease.length; k++) if (o.disease[k].owner === i) n++;
+      for (var k = 0; k < o.disease.length; k++) {
+        if (Engine.canTargetUnit(card, o.disease[k], i)) n++;
+      }
       if (n === 0) return false;
     }
     if (card.target === "unitOnMe" && p.disease.length === 0) return false;
@@ -338,20 +358,31 @@
     p *= wm;
 
     // PTI：対応するPRRがあり、エフェクターを持っていない場合
-    var pti = false;
+    var pti = false, ptiUid = null;
     if (cu.pamp && d.prrDisabled <= 0 && !unit.effector) {
       for (var j = 0; j < d.field.length; j++) {
         var im = d.field[j].card.immune;
-        if (im && im.prr === cu.pamp) { pti = true; break; }
+        if (im && im.prr === cu.pamp) { pti = true; ptiUid = d.field[j].uid; break; }
       }
     }
     if (pti) p *= R.ptiFactor;
 
     if (d.nitrogen > 0) p += 1;
-    if (d.plant.reduce && window.Effects.matchUnit(unit, d.plant.reduce.filter)) p -= d.plant.reduce.value;
+    var trait = false, weak = false;
+    if (d.plant.reduce && window.Effects.matchUnit(unit, d.plant.reduce.filter)) {
+      p -= d.plant.reduce.value;
+      trait = true;
+    }
+    // その植物がとくに弱い病害（ジャガイモの疫病・軟腐病など）
+    if (d.plant.vulnerable && window.Effects.matchUnit(unit, d.plant.vulnerable.filter)) {
+      p += d.plant.vulnerable.value;
+      weak = true;
+    }
     // 防御レベルはエンドフェーズに受ける合計から引く（unitTotal を参照）
 
-    return { value: Math.max(0, Math.floor(p)), pti: pti, nonHost: nonHost, weather: wm };
+    return { value: Math.max(0, Math.floor(p)), pti: pti, ptiUid: ptiUid, trait: trait, weak: weak,
+             weakLabel: d.plant.vulnerable ? d.plant.vulnerable.label : "",
+             traitLabel: d.plant.reduce ? d.plant.reduce.label : "", nonHost: nonHost, weather: wm };
   };
 
   /* ---------- 影響が0以下／定着できなかったユニットを取り除く ----------
@@ -399,7 +430,7 @@
         kind: "field",
         text: card.name.split("（")[0] + " の継続効果",
         run: function () {
-          var ctx = { me: i, opp: o, card: card };
+          var ctx = { me: i, opp: o, card: card, phase: "end" };
           var b = window.Effects.build(self, ctx, card, "end");
           window.Effects.apply(self, ctx, b.effects);
         }
@@ -419,6 +450,7 @@
       if (r.nonHost) note.push("非宿主抵抗性で半減");
       if (r.weather > 1) note.push("天候で強化");
       if (r.weather < 1) note.push("天候で弱体化");
+      if (r.weak) note.push(r.weakLabel);
       if (cut > 0) note.push("防御レベルで −" + cut);
       var nm = unit.card.name.split("（")[0];
       steps.push({
@@ -431,6 +463,10 @@
           ? nm + "の影響！　" + op.tag + " HP −" + dmg
           : nm + "の影響を抑えた",
         note: note.join("／"),
+        pti: r.pti,             // PTIで半減したか
+        ptiUid: r.ptiUid,       // PTIを起こした受容体カード
+        trait: r.trait,         // 植物の特性で弱まったか
+        traitLabel: r.traitLabel,
         run: function () {
           if (dmg > 0) { op.hp -= dmg; unit.idle = 0; }
           else { unit.idle = (unit.idle || 0) + 1; }
@@ -438,13 +474,28 @@
             ? nm + " → " + op.tag + " HP −" + dmg + (note.length ? "（" + note.join("／") + "）" : "")
             : nm + " の影響を抑えた（" + note.join("／") + "）");
           if (r.pti) { self.onEffect("PTI"); self.flagGimmick("PTI"); }
-          // QS：相手の病害スロットにいる自分のユニットの数だけ増える
-          me.qs = Math.min(Engine.RULES.qsMax, me.qs + 1);
-          self.checkQS(i);
           self.checkWin();
         }
       });
     });
+
+    // クオラムセンシング：相手の病害スロットにいる自分の「細菌」の数だけQSが増える
+    var bact = mine.filter(function (u) { return u.card.tags.indexOf("細菌") >= 0; });
+    if (bact.length > 0) {
+      steps.push({
+        kind: "qs",
+        text: "QS上昇！　細菌が " + bact.length + "体 増えている",
+        uids: bact.map(function (u) { return u.uid; }),
+        gain: bact.length,
+        who: i,
+        run: function () {
+          var before = me.qs;
+          me.qs = Math.min(Engine.RULES.qsMax, me.qs + bact.length);
+          if (me.qs !== before) self.addLog(me.tag + " QS " + before + "→" + me.qs);
+          self.checkQS(i);
+        }
+      });
+    }
 
     // 影響が0以下／定着できなかったユニットの除去
     steps.push({

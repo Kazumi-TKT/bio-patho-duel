@@ -71,7 +71,7 @@
   var TYPES = [
     ["disease_agent", "病害要因"], ["defense", "防御"], ["symbiont", "共生微生物"],
     ["metabolite", "分泌物質／代謝産物"], ["environment", "天候"], ["farmer", "農家"],
-    ["fertilizer", "肥料"], ["special", "特殊"]
+    ["fertilizer", "肥料"], ["special", "特殊"], ["pest", "害虫"]
   ];
   var ZONES = [
     ["none", "使い切り（効果を出して捨て札へ）"], ["field", "自陣スロットに置く"],

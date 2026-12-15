@@ -222,25 +222,25 @@ window.CARD_DATA = [
     rarity: "common",
     cost: 2,
     type: "disease_agent",
-    tags: ["糸状菌", "半活物寄生性"],
+    tags: ["糸状菌", "付着器", "半活物寄生性"],
     image: "images/cards/DIS-005.webp",
     emoji: "🌾",
     zone: "disease",
     target: "none",
-    unit: { power: 4, host: ["rice"], lifestyle: "hemibiotroph", pamp: "chitin", soilborne: false,
+    unit: { power: 5, host: ["rice"], lifestyle: "hemibiotroph", pamp: "chitin", soilborne: false,
             weather: { rain: 1.5, humid: 1.5, dry: 0.5 } },
     basic: [],
     synergy: [
       { when: [{ if: "oppStatus", key: "nitrogen" }], mode: "add", effects: [{ op: "unitPower", value: 1, unit: "placed" }] }
     ],
     text: {
-      basic: "相手の病害スロットに入る。影響4（宿主：イネ）。PAMP：キチン。",
+      basic: "相手の病害スロットに入る。影響5（宿主：イネ）。PAMP：キチン。イネのケイ酸で−1されても、なお重い病害になる。",
       synergy: "相手が窒素過多の状態なら、入ったときに影響+1（窒素過多でいもち病が増える）。"
     },
     flavor: "付着器の圧力で葉を突き破る。",
     study: "イネの最重要病害であるいもち病を起こす糸状菌です。胞子が葉に付くと付着器という構造を作り、その中に高い膨圧をためて葉の表皮を突き破ります。冷夏や長雨など葉の濡れが長く続く条件で多発し、窒素肥料の多用でも発生が増えます。エフェクターAVR-Pitaは抵抗性遺伝子Pi-taを持つイネに認識され、ETIが起こります。",
-    keywords: ["付着器", "葉いもち・穂いもち", "AVR-Pita", "Magnaporthe oryzae"],
-    simplified: "",
+    keywords: ["付着器", "葉いもち・穂いもち", "AVR-Pita", "Magnaporthe oryzae", "ケイ酸"],
+    simplified: "ケイ酸の施用はいもち病の発病を抑えることが知られていますが、いもち病はイネの最重要病害であり、ケイ酸だけで防ぎきれるものではありません。ゲームではこの関係を「影響5からイネのケイ酸で−1」として表しています。",
     related: ["MET-003", "MET-004", "FER-001"],
     antagonists: ["DEF-002", "DEF-004"],
     reviewed: false
@@ -798,17 +798,18 @@ window.CARD_DATA = [
     target: "myUnitOnOpp",
     basic: [ { op: "unitPower", value: 1, unit: "target" } ],
     synergy: [
-      { when: [{ if: "qs", who: "self", min: 6 }], mode: "multiply", factor: 2 }
+      { when: [{ if: "qs", who: "self", min: 6 }], mode: "multiply", factor: 2 },
+      { when: [{ if: "targetIs", id: "DIS-012" }], mode: "add", effects: [{ op: "unitPower", value: 2, unit: "target" }] }
     ],
     text: {
       basic: "自分が送り込んだユニット1体の影響+1。",
-      synergy: "QS発動中（自分のQSが6以上）なら+2。"
+      synergy: "QS発動中（自分のQSが6以上）なら+2。対象が「軟腐病菌」ならさらに影響+2（軟腐病菌はこの酵素を大量に分泌する）。"
     },
     flavor: "ペクチンやセルロースを分解して侵入路を開く。",
     study: "多くの病原菌は、ペクチナーゼやセルラーゼ、キシラナーゼなどの細胞壁分解酵素を分泌し、植物の細胞壁を壊して侵入したり栄養を得たりします。軟腐病菌や黒腐病菌などでは、これらの酵素の生産がクオラムセンシングで調節され、菌の密度が十分に高まってから一斉に分泌されます。分解された細胞壁の断片は、植物にとっては危険を知らせる信号（DAMP）にもなります。",
     keywords: ["ペクチナーゼ", "セルラーゼ", "DAMP", "クオラムセンシング"],
     simplified: "",
-    related: ["DIS-003", "DIS-002"],
+    related: ["DIS-012", "DIS-003", "DIS-002"],
     antagonists: ["SYM-006"],
     reviewed: false
   },
@@ -1261,6 +1262,197 @@ window.CARD_DATA = [
     keywords: ["滅菌", "121℃", "飽和水蒸気", "土壌消毒"],
     simplified: "実験器具の滅菌装置を、盤面をリセットする効果としてゲーム化したものです。",
     related: [],
+    antagonists: [],
+    reviewed: false
+  },
+
+  /* ------------------------------------------------------------------
+   * 追加カード（ジャガイモの病害・QS・付着器・害虫）
+   * ------------------------------------------------------------------ */
+
+  // ===== DIS-010 もみ枯細菌病菌 =====
+  {
+    id: "DIS-010",
+    name: "もみ枯細菌病菌（Burkholderia glumae）",
+    rarity: "rare",
+    cost: 3,
+    type: "disease_agent",
+    tags: ["細菌", "グラム陰性", "QS", "毒素", "殺生性"],
+    image: "images/cards/DIS-010.webp",
+    emoji: "🌾",
+    zone: "disease",
+    target: "none",
+    unit: { power: 3, host: ["rice"], lifestyle: "necrotroph", pamp: "flg22", soilborne: false,
+            weather: { humid: 1.5, dry: 0.5 } },
+    basic: [ { op: "qs", value: 2, to: "self" } ],
+    synergy: [
+      { when: [{ if: "qs", who: "self", min: 6 }], mode: "add", effects: [{ op: "unitPower", value: 2, unit: "placed" }] }
+    ],
+    text: {
+      basic: "相手の病害スロットに入る。影響3（宿主：イネ）。PAMP：flg22。自分のQS+2。",
+      synergy: "QS発動中（自分のQSが6以上）なら、入ったときに影響+2（毒素トキソフラビンの生産が始まる）。"
+    },
+    flavor: "穂が実らず立ち枯れる。高温の年に多い。",
+    study: "イネのもみ枯細菌病と苗立枯細菌病を起こすグラム陰性細菌です。出穂期の高温で発生が多くなり、籾が充実せずに変色して枯れます。クオラムセンシング（TofI/TofR系）で菌の密度を感知し、一定以上になると黄色い毒素トキソフラビンを一斉に作ります。トキソフラビンは活性酸素を発生させて植物の細胞を傷つける主要な病原性因子で、クオラムセンシングを止めると病原性が大きく下がることが知られています。",
+    keywords: ["トキソフラビン", "TofI/TofR", "クオラムセンシング", "出穂期の高温"],
+    simplified: "毒素の生産がQSで調節される点を「QS発動中に影響+2」として表しています。",
+    related: ["MET-005", "PST-001"],
+    antagonists: ["SYM-006", "DEF-001"],
+    reviewed: false
+  },
+
+  // ===== DIS-011 ジャガイモ疫病菌 =====
+  {
+    id: "DIS-011",
+    name: "ジャガイモ疫病菌（Phytophthora infestans）",
+    rarity: "rare",
+    cost: 3,
+    type: "disease_agent",
+    tags: ["卵菌", "半活物寄生性", "多犯性"],
+    image: "images/cards/DIS-011.webp",
+    emoji: "🥔",
+    zone: "disease",
+    target: "none",
+    unit: { power: 4, host: ["potato", "tomato"], lifestyle: "hemibiotroph", pamp: null, soilborne: false,
+            weather: { rain: 1.5, humid: 1.5, dry: 0.5 } },
+    basic: [],
+    synergy: [
+      { when: [{ if: "weather", values: ["rain", "humid"] }], mode: "add", effects: [{ op: "unitPower", value: 1, unit: "placed" }] }
+    ],
+    text: {
+      basic: "相手の病害スロットに入る。影響4（宿主：ジャガイモ・トマト）。キチンを持たないため、キチン受容体では認識されない。",
+      synergy: "天候が長雨または高温多湿なら、入ったときに影響+1（遊走子が水中を泳ぐ）。"
+    },
+    flavor: "葉は水浸状に黒変し、裏に白いカビ。歴史を変えた病原体。",
+    study: "ジャガイモとトマトの疫病を起こす卵菌で、カビに似ていますが真菌ではなく、褐藻やケイ藻に近いグループに属します。細胞壁の主成分はキチンではなくセルロースやグルカンで、そのためキチンを認識する植物の受容体には見つかりにくい特徴があります。冷涼で多湿な条件が続くと胞子のうから遊走子が放出され、水の膜の中を泳いで気孔などから侵入します。1840年代のアイルランド大飢饉の原因となり、植物病理学という学問が生まれるきっかけになった病原体として知られています。",
+    keywords: ["卵菌", "遊走子", "アイルランド大飢饉", "RB/Rpi遺伝子", "レース"],
+    simplified: "トマトも宿主ですが、ゲームでは主にジャガイモの病害として扱っています。",
+    related: ["ENV-001"],
+    antagonists: ["FRM-002", "DEF-005"],
+    reviewed: false
+  },
+
+  // ===== DIS-012 軟腐病菌 =====
+  {
+    id: "DIS-012",
+    name: "軟腐病菌（Pectobacterium carotovorum）",
+    rarity: "common",
+    cost: 2,
+    type: "disease_agent",
+    tags: ["細菌", "グラム陰性", "QS", "土壌伝染", "殺生性"],
+    image: "images/cards/DIS-012.webp",
+    emoji: "🥬",
+    zone: "disease",
+    target: "none",
+    unit: { power: 3, host: ["potato", "cabbage"], lifestyle: "necrotroph", pamp: "flg22", soilborne: true,
+            weather: { humid: 1.5, rain: 1.5, dry: 0.5 } },
+    basic: [ { op: "qs", value: 1, to: "self" } ],
+    synergy: [
+      { when: [{ if: "ownDiscard", id: "MET-001" }], mode: "add", effects: [{ op: "unitPower", value: 2, unit: "placed" }] },
+      { when: [{ if: "qs", who: "self", min: 6 }], mode: "add", effects: [{ op: "unitPower", value: 1, unit: "placed" }] }
+    ],
+    text: {
+      basic: "相手の病害スロットに入る。影響3（宿主：ジャガイモ・キャベツ）。PAMP：flg22。自分のQS+1。",
+      synergy: "自分の捨て札に「細胞壁分解酵素」があれば影響+2。さらにQS発動中なら影響+1。"
+    },
+    flavor: "組織がどろどろに溶け、独特の悪臭を放つ。",
+    study: "野菜の軟腐病を起こすグラム陰性細菌で、ペクチン酸リアーゼなどの細胞壁分解酵素を大量に分泌して組織を崩壊させます。酵素の生産はAHL型のシグナル分子によるクオラムセンシングで調節され、菌の密度が十分に高まってから一斉に分泌されるため、植物の防御が間に合いません。傷口や水孔から侵入し、高温多湿で急速に進みます。収穫時の傷を減らすこと、風通しと排水をよくすること、菌の密度を下げる輪作などが対策になります。",
+    keywords: ["ペクチン酸リアーゼ", "AHL", "クオラムセンシング", "軟腐", "傷口感染"],
+    simplified: "宿主域は非常に広い細菌ですが、ゲームではジャガイモとキャベツを宿主としています。",
+    related: ["MET-001", "MET-005"],
+    antagonists: ["SYM-006", "FER-002"],
+    reviewed: false
+  },
+
+  // ===== DIS-013 炭疽病菌 =====
+  {
+    id: "DIS-013",
+    name: "炭疽病菌（Colletotrichum）",
+    rarity: "common",
+    cost: 2,
+    type: "disease_agent",
+    tags: ["糸状菌", "付着器", "半活物寄生性", "多犯性"],
+    image: "images/cards/DIS-013.webp",
+    emoji: "🍈",
+    zone: "disease",
+    target: "none",
+    unit: { power: 3, host: ["tomato", "cabbage", "grape", "potato"], lifestyle: "hemibiotroph", pamp: "chitin", soilborne: false,
+            weather: { rain: 1.5, humid: 1.5, dry: 0.5 } },
+    basic: [],
+    synergy: [
+      { when: [{ if: "ownDiscard", id: "MET-006" }], mode: "add", effects: [{ op: "unitPower", value: 1, unit: "placed" }] }
+    ],
+    text: {
+      basic: "相手の病害スロットに入る。影響3（宿主：イネ以外の4種）。イネには感染できない。PAMP：キチン。",
+      synergy: "自分の捨て札に「付着器」があれば、入ったときに影響+1。"
+    },
+    flavor: "果実や葉にくぼんだ病斑。黒い粒から胞子があふれる。",
+    study: "炭疽病を起こすColletotrichum属の糸状菌で、果樹・野菜・花きなど非常に多くの植物に発生します（動物の炭疽の原因である細菌Bacillus anthracisとは全く別の生物です）。胞子は水に濡れると発芽して付着器を作り、植物の表皮を破って侵入します。侵入後しばらくは生きた細胞から栄養を得て、のちに細胞を殺して広がる半活物寄生性の生活をします。種によって宿主が決まっており、イネに炭疽病を起こす種は知られていません。",
+    keywords: ["付着器", "半活物寄生性", "Colletotrichum", "分生子層"],
+    simplified: "Colletotrichum属には宿主の異なる多くの種が含まれますが、ゲームでは1枚にまとめています。",
+    related: ["MET-006"],
+    antagonists: ["DEF-002", "FRM-002"],
+    reviewed: false
+  },
+
+  // ===== MET-006 付着器 =====
+  {
+    id: "MET-006",
+    name: "付着器（アプレッソリウム）",
+    rarity: "common",
+    cost: 1,
+    type: "metabolite",
+    tags: ["侵入構造", "付着器", "糸状菌"],
+    image: "images/cards/MET-006.webp",
+    emoji: "🔨",
+    zone: "none",
+    target: "myUnitOnOpp",
+    targetFilter: { tags: ["付着器"] },
+    basic: [ { op: "unitPower", value: 2, unit: "target" } ],
+    synergy: [
+      { when: [{ if: "weather", values: ["rain", "humid"] }], mode: "multiply", factor: 2 }
+    ],
+    text: {
+      basic: "自分が送り込んだ「付着器」を持つ糸状菌1体の影響+2。付着器を持つ菌（いもち病菌・炭疽病菌）がいるときだけ使える。",
+      synergy: "天候が長雨または高温多湿なら+4（葉が濡れていると胞子が発芽して付着器を作る）。"
+    },
+    flavor: "細胞内に高い圧力をためて、葉の表皮を突き破る。",
+    study: "付着器は、一部の糸状菌が植物の表面に作る侵入専用の構造です。いもち病菌では付着器の中にグリセロールを高濃度に蓄えて強い膨圧（数メガパスカルに達すると報告されています）を生み、その力で侵入菌糸を表皮に突き刺します。壁にはメラニンが沈着して圧力に耐えられるようになっており、メラニン生合成を阻害する薬剤はこのしくみを止めることで防除に使われてきました。付着器の形成には、葉の濡れや表面の硬さ・疎水性といった物理的な手がかりが必要です。",
+    keywords: ["膨圧", "メラニン", "侵入菌糸", "MBI-D剤", "葉の濡れ"],
+    simplified: "付着器の形成から侵入までを「影響+2」という1つの効果にまとめています。",
+    related: ["DIS-005", "DIS-013"],
+    antagonists: ["DEF-002"],
+    reviewed: false
+  },
+
+  // ===== PST-001 イネカメムシ =====
+  {
+    id: "PST-001",
+    name: "イネカメムシ",
+    rarity: "common",
+    cost: 2,
+    type: "pest",
+    tags: ["害虫", "吸汁", "斑点米"],
+    image: "images/cards/PST-001.webp",
+    emoji: "🪲",
+    zone: "none",
+    target: "none",
+    basic: [
+      { op: "hpDown", value: 2, to: "opp" },
+      { op: "defense", value: -1, to: "opp" }
+    ],
+    synergy: [
+      { when: [{ if: "oppPlant", value: "rice" }], mode: "multiply", factor: 2 }
+    ],
+    text: {
+      basic: "相手のHP−2、相手の防御レベル−1（吸汁して傷をつける）。",
+      synergy: "相手の植物がイネなら数値が2倍（HP−4、防御レベル−2）。"
+    },
+    flavor: "穂を吸って米に斑点を残し、傷口を作る。",
+    study: "イネカメムシは出穂期のイネの穂を吸汁する害虫で、吸われた籾は充実せず、斑点米（着色粒）になって米の等級を下げます。カメムシ類の吸汁は籾に小さな傷を残すため、そこから細菌などが侵入しやすくなると考えられています。近年は温暖化や草刈り時期の変化にともない発生が増えた地域があり、畦畔の雑草管理や発生予察にもとづく適期防除が重要になっています。虫害と病害は別の分野ですが、傷口を介して結びつくことがあります。",
+    keywords: ["斑点米", "吸汁", "畦畔管理", "発生予察"],
+    simplified: "カメムシの吸汁が細菌の侵入口になることを「防御レベル−1」で表しています。特定の病原菌を直接運ぶことを示したものではありません。",
+    related: ["DIS-010"],
     antagonists: [],
     reviewed: false
   }
