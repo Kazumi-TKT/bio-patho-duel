@@ -248,6 +248,7 @@
 
       case "status":
         if (e.key === "nitrogen") { me.nitrogen = 2; log(me.tag + " 窒素過多"); }
+        if (e.key === "sterilized") { me.sterilized = 2; log(me.tag + " 土が生物的空白になった"); }
         break;
 
       case "hr": {
@@ -267,6 +268,45 @@
         me.lockedSlots = Math.min(2, me.lockedSlots + 1);
         me.lockTurns = e.lockTurns * 2;
         log(me.tag + " HP −" + e.selfDamage + "、自陣1枠が使用不可");
+        break;
+      }
+
+      case "removeSoilborne": {
+        // 土壌消毒：自分の病害スロットの土壌伝染性ユニットをすべて取り除く
+        var n2 = 0;
+        for (var si = me.disease.length - 1; si >= 0; si--) {
+          if (!me.disease[si].card.unit.soilborne) continue;
+          G.removeUnit(ctx.me, me.disease[si]);
+          n2++;
+        }
+        log(n2 > 0 ? "土壌消毒：土壌伝染性のユニット " + n2 + "体を取り除いた" : "土壌伝染性のユニットはいなかった");
+        break;
+      }
+
+      case "removeFieldFirst": {
+        // 消毒には選択性がないので、自陣の左端のカードが失われる
+        if (me.field.length) {
+          var lost = me.field[0].card;
+          G.removed.push({ cardId: lost.id, emoji: lost.emoji, defIdx: ctx.me, index: 0, zone: "field" });
+          me.discard.push(lost);
+          me.field.splice(0, 1);
+          log("有用微生物も巻き添えに：" + lost.name.split("（")[0] + " を失った");
+        }
+        break;
+      }
+
+      case "removeTargetField": {
+        // 改植：選んだ自陣カードを取り除く
+        var tf = ctx.targetField;
+        if (tf) {
+          var k2 = me.field.indexOf(tf);
+          if (k2 >= 0) {
+            G.removed.push({ cardId: tf.card.id, emoji: tf.card.emoji, defIdx: ctx.me, index: k2, zone: "field" });
+            me.discard.push(tf.card);
+            me.field.splice(k2, 1);
+            log(tf.card.name.split("（")[0] + " を植え替えで取り除いた");
+          }
+        }
         break;
       }
 

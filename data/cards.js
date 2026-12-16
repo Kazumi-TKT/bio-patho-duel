@@ -25,6 +25,7 @@
  *             "myUnitOnOpp" … 自分が相手に送り込んだ病害要因ユニット1体
  *             "unitOnMe"    … 自分の病害スロットにいる（相手の）ユニット1体
  *             "weather"     … 天候を1つ選ぶ
+ *             "ownField"    … 自分の自陣スロットのカード1枚を選ぶ
  * unit      : 病害要因カードだけが持つ値
  *             power     … 影響（エンドフェーズに相手のHPを下げる量）
  *             host      … 宿主（"tomato" "cabbage" "rice" "grape"、どれにも効くなら "all"）
@@ -52,11 +53,15 @@
  *                              filter: { tags:[...], lifestyle:[...], ids:[...], soilborne:true }（空なら全部）
  *    unitPower{value,unit}     ユニットの影響±X（unit: "target" 対象 / "placed" いま出したユニット）
  *    removeOwnField{ids}       自分の自陣スロットから指定IDのカードを取り除く
+ *    removeSoilborne{}         自分の病害スロットの土壌伝染性ユニットをすべて取り除く
+ *    removeFieldFirst{}        自分の自陣スロットの左端のカードを取り除く
+ *    removeTargetField{}       自分の自陣スロットから選んだカードを取り除く（target: "ownField"）
  *    attachEffector{id}        対象ユニットにエフェクターを持たせる（PTIを受けなくなる）
  *    mutateEffector{}          対象ユニットのエフェクターがR遺伝子に認識されなくなる
  *    disablePRR{turns,to}      PRR受容体をしばらく無効にする（turns は手番数）
  *    hormone{value}            "SA" / "JA" の状態にする（次の自分の手番の終わりまで）
- *    status{key}               "nitrogen"（窒素過多：自分の植物に入ったユニットの影響+1、相手の次の2回のエンドまで）
+ *    status{key}               "nitrogen"（窒素過多：自分の植物に入ったユニットの影響+1）
+ *                              "sterilized"（土壌消毒後：自分の病害スロットの土壌伝染性ユニットの影響+1）
  *    hr{selfDamage,lockTurns}  過敏感反応（対象を取り除く。HP−selfDamage、自陣1枠を使用不可）
  *    setWeather{}              天候を変える（対象で選んだ天候。2ターン続く）
  *    resistNext{}              次に出す微生物カードはトラップに打ち消されず、病害要因なら影響+1
@@ -227,20 +232,21 @@ window.CARD_DATA = [
     emoji: "🌾",
     zone: "disease",
     target: "none",
-    unit: { power: 5, host: ["rice"], lifestyle: "hemibiotroph", pamp: "chitin", soilborne: false,
+    unit: { power: 4, host: ["rice"], lifestyle: "hemibiotroph", pamp: "chitin", soilborne: false,
             weather: { rain: 1.5, humid: 1.5, dry: 0.5 } },
     basic: [],
     synergy: [
+      { when: [{ if: "oppPlant", value: "rice" }], mode: "add", effects: [{ op: "unitPower", value: 1, unit: "placed" }] },
       { when: [{ if: "oppStatus", key: "nitrogen" }], mode: "add", effects: [{ op: "unitPower", value: 1, unit: "placed" }] }
     ],
     text: {
-      basic: "相手の病害スロットに入る。影響5（宿主：イネ）。PAMP：キチン。イネのケイ酸で−1されても、なお重い病害になる。",
-      synergy: "相手が窒素過多の状態なら、入ったときに影響+1（窒素過多でいもち病が増える）。"
+      basic: "相手の病害スロットに入る。影響4（宿主：イネ）。PAMP：キチン。",
+      synergy: "相手の植物がイネなら影響+1（宿主への適応）。イネのケイ酸による−1を打ち消す。相手が窒素過多なら、さらに影響+1。"
     },
     flavor: "付着器の圧力で葉を突き破る。",
     study: "イネの最重要病害であるいもち病を起こす糸状菌です。胞子が葉に付くと付着器という構造を作り、その中に高い膨圧をためて葉の表皮を突き破ります。冷夏や長雨など葉の濡れが長く続く条件で多発し、窒素肥料の多用でも発生が増えます。エフェクターAVR-Pitaは抵抗性遺伝子Pi-taを持つイネに認識され、ETIが起こります。",
     keywords: ["付着器", "葉いもち・穂いもち", "AVR-Pita", "Magnaporthe oryzae", "ケイ酸"],
-    simplified: "ケイ酸の施用はいもち病の発病を抑えることが知られていますが、いもち病はイネの最重要病害であり、ケイ酸だけで防ぎきれるものではありません。ゲームではこの関係を「影響5からイネのケイ酸で−1」として表しています。",
+    simplified: "いもち病菌はイネに高度に適応しており、ほかの作物には感染できません。ゲームではこれを「宿主であるイネに対して影響+1」として表しています。ケイ酸の施用が発病を抑えるのは事実ですが、いもち病はイネの最重要病害であり、ケイ酸だけで防ぎきれるものではないため、合計すると影響4でイネに作用します。",
     related: ["MET-003", "MET-004", "FER-001"],
     antagonists: ["DEF-002", "DEF-004"],
     reviewed: false
@@ -1453,6 +1459,71 @@ window.CARD_DATA = [
     keywords: ["斑点米", "吸汁", "畦畔管理", "発生予察"],
     simplified: "カメムシの吸汁が細菌の侵入口になることを「防御レベル−1」で表しています。特定の病原菌を直接運ぶことを示したものではありません。",
     related: ["DIS-010"],
+    antagonists: [],
+    reviewed: false
+  },
+
+  // ===== FRM-003 土壌消毒 =====
+  {
+    id: "FRM-003",
+    name: "土壌消毒",
+    rarity: "rare",
+    cost: 3,
+    type: "farmer",
+    tags: ["物理的防除", "土壌", "非選択的"],
+    image: "images/cards/FRM-003.webp",
+    emoji: "♨️",
+    zone: "none",
+    target: "none",
+    basic: [
+      { op: "removeSoilborne" },
+      { op: "removeFieldFirst" },
+      { op: "status", key: "sterilized" }
+    ],
+    synergy: [
+      { when: [{ if: "ownDiscard", id: "FRM-001" }], mode: "add", effects: [{ op: "heal", value: 3 }] }
+    ],
+    text: {
+      basic: "自分の病害スロットの土壌伝染性ユニットをすべて取り除く。ただし自分の自陣スロットの左端のカードも1枚失う（有用な微生物も区別なく死ぬ）。次の自分のエンドまで、自分の病害スロットの土壌伝染性ユニットの影響+1（消毒後の土は微生物が空白になる）。",
+      synergy: "自分の捨て札に「輪作・深耕」があればHP+3（耕種的防除と組み合わせると負担が小さい）。"
+    },
+    flavor: "土を丸ごと消毒する。病原菌も、味方の微生物も。",
+    study: "土壌消毒は、太陽熱消毒・土壌還元消毒・くん蒸剤などで土の中の生物を減らす方法で、連作による土壌病害に対する強力な手段です。しかし作用に選択性がないため、病原菌だけでなく菌根菌や拮抗微生物などの有用な微生物も同時に失われます。消毒直後の土壌は微生物の少ない状態（生物的空白）になり、そこへ病原菌が再び持ち込まれると、競合する相手がいないために急速に増えることがあります。そのため、輪作や排水改善、抵抗性品種などと組み合わせ、消毒に頼りすぎない管理が大切だと考えられています。",
+    keywords: ["太陽熱消毒", "土壌還元消毒", "くん蒸", "生物的空白", "IPM"],
+    simplified: "失う自陣カードは左端の1枚に固定しています（選べないのは、消毒に選択性がないことを表しています）。",
+    related: ["FRM-001", "FER-002"],
+    antagonists: ["SYM-001", "SYM-002", "SYM-004"],
+    reviewed: false
+  },
+
+  // ===== FRM-004 改植 =====
+  {
+    id: "FRM-004",
+    name: "改植（株の植え替え）",
+    rarity: "common",
+    cost: 2,
+    type: "farmer",
+    tags: ["耕種的防除", "更新"],
+    image: "images/cards/FRM-004.webp",
+    emoji: "🌱",
+    zone: "none",
+    target: "ownField",
+    basic: [
+      { op: "removeTargetField" },
+      { op: "heal", value: 1 }
+    ],
+    synergy: [
+      { when: [{ if: "ownPlant", value: "grape" }], mode: "add", effects: [{ op: "heal", value: 2 }] }
+    ],
+    text: {
+      basic: "自分の自陣スロットのカードを1枚選んで取り除き、HP+1（根ごと植え替えるため、共生していた微生物も失う）。",
+      synergy: "自分の植物がブドウならHP+3（木本では改植の効果が大きい）。"
+    },
+    flavor: "古い株を抜いて植え直す。根の微生物もやり直し。",
+    study: "改植は、老朽化した株や病気になった株を抜いて新しい苗を植え直す作業です。果樹やブドウのような永年作物では、収量が落ちた園を更新する基本的な手段になります。根ごと入れ替えるため、根に共生していた菌根菌などの微生物相もいったんリセットされ、新しい根に定着し直すまで時間がかかります。土壌伝染性の病原体が残っている場所では、改植しても再び発病することがあるため、土壌の状態を確かめてから行うことが勧められます。",
+    keywords: ["永年作物", "園地更新", "根圏の再定着", "改植病"],
+    simplified: "根圏微生物の再定着にかかる時間は省略し、その場で枠が空くようにしています。",
+    related: ["SYM-001"],
     antagonists: [],
     reviewed: false
   }

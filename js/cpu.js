@@ -131,6 +131,19 @@
       }
       if (card.id === "FER-003" && me.field.some(function (f) { return f.card.id === "SYM-003"; })) s += 6;
 
+    } else if (card.id === "FRM-003") {
+      // 土壌消毒：土壌伝染性のユニットが多いときだけ。自陣の微生物を失う覚悟で。
+      var soilN = me.disease.filter(function (u) { return u.card.unit.soilborne; }).length;
+      if (soilN === 0) return null;
+      s = (soilN * 11) * w.defend - (me.field.length ? 6 : 0);
+
+    } else if (card.id === "FRM-004") {
+      // 改植：自陣が埋まっていて、置きたいカードがあるときに使う
+      if (!me.field.length) return null;
+      if (me.field.length < window.Engine.RULES.fieldSlots - me.lockedSlots) return null;
+      choice.fieldRef = me.field[0];
+      s = 4 + (1 - me.hp / me.maxHp) * 8;
+
     } else if (card.type === "farmer") {
       var dmg = 0;
       me.disease.forEach(function (u) { dmg += game.unitDamage(u, i).value; });
@@ -141,6 +154,9 @@
         s = (1 + dmg * 2.5) * w.defend;
         if (game.weather === "rain") s *= 0.5;
       }
+
+    } else if (card.type === "pest") {
+      s = 7 * w.attack + (op.plant.key === "rice" ? 8 : 0);
 
     } else if (card.type === "environment") {
       // 自分のユニットが有利になる天候を選ぶ

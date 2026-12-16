@@ -499,10 +499,9 @@ small,.dim{color:var(--dim);font-size:.82rem}
 .stats .delta.up{color:#8ff0b4;text-shadow:0 0 8px rgba(143,240,180,.8)}
 .stats .delta.down{color:#ff9aa5;text-shadow:0 0 8px rgba(255,154,165,.8)}
 @keyframes deltaFloat{
-  0%{opacity:0;transform:translateY(5px) scale(.7)}
-  20%{opacity:1;transform:translateY(0) scale(1.25)}
-  75%{opacity:1;transform:translateY(-2px) scale(1)}
-  100%{opacity:0;transform:translateY(-6px) scale(.9)}
+  0%{opacity:0;transform:translateY(5px) scale(.6)}
+  30%{opacity:1;transform:translateY(0) scale(1.35)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
 }
 
 /* ---------- QS上昇の演出 ---------- */
@@ -588,3 +587,13 @@ small,.dim{color:var(--dim);font-size:.82rem}
 .packtag.dup{color:#9bb09e}
 .packface.rare .card.big{box-shadow:0 0 22px rgba(79,168,224,.55)}
 .packface.superrare .card.big{box-shadow:0 0 28px rgba(217,162,255,.65)}
+
+/* ---------- 値の増減は1回だけ動かし、しばらく出したままにする ---------- */
+.stats .fx-num{transition:color .2s}
+.stats .fx-num.anim{animation:numPop .9s ease}
+.stats .delta{animation:none;opacity:1}
+.stats .fx-num.anim .delta{animation:deltaFloat 1s ease}
+
+/* ---------- 影響が変わったユニット ---------- */
+.unit.fx-boost{animation:wxUp .85s ease;box-shadow:0 0 0 2px #ff9a5a,0 0 18px rgba(255,154,90,.7);z-index:4}
+.unit.fx-weaken{animation:wxDown .85s ease;box-shadow:0 0 0 2px #7fd7ff,0 0 18px rgba(127,215,255,.6);z-index:4}

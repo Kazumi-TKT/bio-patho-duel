@@ -132,6 +132,7 @@
         hormone: null,
         hormoneTurns: 0,
         nitrogen: 0,
+        sterilized: 0,
         prrDisabled: 0,
         lockedSlots: 0,
         lockTurns: 0,
@@ -221,6 +222,7 @@
       if (n === 0) return false;
     }
     if (card.target === "unitOnMe" && p.disease.length === 0) return false;
+    if (card.target === "ownField" && p.field.length === 0) return false;
     return true;
   };
 
@@ -262,7 +264,8 @@
     }
     if (isMicrobe && p.resistNext) p.resistNext = false;
 
-    var ctx = { me: i, opp: this.opp(i), card: card, targetWeather: choice.weather || null };
+    var ctx = { me: i, opp: this.opp(i), card: card, targetWeather: choice.weather || null,
+                targetField: choice.fieldRef || null };
 
     // --- 置き場所の処理 ---
     if (card.zone === "disease") {
@@ -368,6 +371,8 @@
     if (pti) p *= R.ptiFactor;
 
     if (d.nitrogen > 0) p += 1;
+    var sterile = false;
+    if (d.sterilized > 0 && cu.soilborne) { p += 1; sterile = true; }
     var trait = false, weak = false;
     if (d.plant.reduce && window.Effects.matchUnit(unit, d.plant.reduce.filter)) {
       p -= d.plant.reduce.value;
@@ -380,7 +385,7 @@
     }
     // 防御レベルはエンドフェーズに受ける合計から引く（unitTotal を参照）
 
-    return { value: Math.max(0, Math.floor(p)), pti: pti, ptiUid: ptiUid, trait: trait, weak: weak,
+    return { value: Math.max(0, Math.floor(p)), pti: pti, ptiUid: ptiUid, trait: trait, weak: weak, sterile: sterile,
              weakLabel: d.plant.vulnerable ? d.plant.vulnerable.label : "",
              traitLabel: d.plant.reduce ? d.plant.reduce.label : "", nonHost: nonHost, weather: wm };
   };
@@ -451,6 +456,7 @@
       if (r.weather > 1) note.push("天候で強化");
       if (r.weather < 1) note.push("天候で弱体化");
       if (r.weak) note.push(r.weakLabel);
+      if (r.sterile) note.push("生物的空白+1");
       if (cut > 0) note.push("防御レベルで −" + cut);
       var nm = unit.card.name.split("（")[0];
       steps.push({
@@ -512,6 +518,7 @@
         if (self.over) return;
         if (me.hormoneTurns > 0) { me.hormoneTurns--; if (me.hormoneTurns === 0) me.hormone = null; }
         if (me.nitrogen > 0) me.nitrogen--;
+        if (me.sterilized > 0) me.sterilized--;
         if (me.lockTurns > 0) { me.lockTurns--; if (me.lockTurns === 0) me.lockedSlots = 0; }
         self.players.forEach(function (pl) { if (pl.prrDisabled > 0) pl.prrDisabled--; });
 
@@ -561,7 +568,7 @@
       p.disease.forEach(function (u) { self.players[u.owner].discard.push(u.card); });
       p.disease = [];
       if (p.trap) { p.discard.push(p.trap); p.trap = null; }
-      p.qs = 0; p.hormone = null; p.hormoneTurns = 0; p.nitrogen = 0;
+      p.qs = 0; p.hormone = null; p.hormoneTurns = 0; p.nitrogen = 0; p.sterilized = 0;
       p.prrDisabled = 0; p.lockedSlots = 0; p.lockTurns = 0;
       p.gm = false; p.gmCostPenalty = 0; p.qsAnnounced = false;
     });

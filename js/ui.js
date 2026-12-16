@@ -1003,6 +1003,45 @@
     }, 1.8);
   }
 
+  /* ---------- どのユニットの影響が変わったかを見せる ----------
+   * SA/JAシグナル、殺菌剤、細胞壁分解酵素、ETIなど、ユニットの影響値を
+   * 動かすカードを使ったあとに、変わったユニットを1体ずつ光らせます。
+   * 「どのカードが、どの菌に、いくつ効いたか」を見えるようにするための表示です。
+   * ------------------------------------------------------------------ */
+  function powerSnapshot() {
+    var g = UI.game, m = {};
+    if (!g) return m;
+    [0, 1].forEach(function (i) {
+      g.players[i].disease.forEach(function (u) { m[u.uid] = u.card.unit.power + u.bonus; });
+    });
+    return m;
+  }
+
+  function powerChanges(before, cb) {
+    var g = UI.game;
+    if (!g) { cb(); return; }
+    var list = [];
+    [0, 1].forEach(function (i) {
+      g.players[i].disease.forEach(function (u) {
+        var b = before[u.uid];
+        var now = u.card.unit.power + u.bonus;
+        if (b !== undefined && b !== now) {
+          list.push({ uid: u.uid, from: b, to: now, name: shortName(u.card.name) });
+        }
+      });
+    });
+    if (!list.length) { cb(); return; }
+    var i = 0;
+    (function nextOne() {
+      if (i >= list.length) { UI.hlUids = null; renderBattle(); cb(); return; }
+      var x = list[i++];
+      var down = x.to < x.from;
+      announce(x.name + " の影響 " + x.from + " → " + Math.max(0, x.to) + (down ? "（弱まった）" : "（強まった）"),
+        down ? "blocked" : "damage");
+      highlight([x.uid], down ? "fx-weaken" : "fx-boost", 800, nextOne);
+    })();
+  }
+
   /* ---------- 天候の影響を1体ずつ見せる ----------
    * 天候が変わったとき、強くなる菌・弱くなる菌を順番に光らせます。
    * ------------------------------------------------------------------ */
@@ -1095,13 +1134,21 @@
             s.appendChild(unitNode(units[i], defIdx, selectable && isSelectable(units[i])));
             if (selectable && isSelectable(units[i])) s.classList.add("selectable");
           } else {
-            var fcard = units[i].card;
-            var fe = el("div", "unit" + (UI.newUids && UI.newUids[units[i].uid] ? " fx-appear" : "") +
-              (UI.hlUids && UI.hlUids[units[i].uid] ? " " + UI.hlUids[units[i].uid] : ""));
-            if (units[i].uid) fe.dataset.uid = units[i].uid;
+            var fentry = units[i];
+            var fcard = fentry.card;
+            var pickable = selectable && cls === "field" &&
+              UI.targetMode && UI.targetMode.kind === "ownField" && defIdx === ME();
+            var fe = el("div", "unit" + (UI.newUids && UI.newUids[fentry.uid] ? " fx-appear" : "") +
+              (UI.hlUids && UI.hlUids[fentry.uid] ? " " + UI.hlUids[fentry.uid] : ""));
+            if (fentry.uid) fe.dataset.uid = fentry.uid;
             fe.appendChild(el("div", "u-em", fcard.emoji || "🧬"));
             fe.appendChild(el("div", "u-nm", esc(shortName(fcard.name))));
-            fe.addEventListener("click", function () { openCardSheet(fcard, {}); });
+            if (pickable) s.classList.add("selectable");
+            fe.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              if (pickable) { chooseFieldTarget(fentry); return; }
+              openCardSheet(fcard, {});
+            });
             s.appendChild(fe);
           }
         }
@@ -1192,14 +1239,20 @@
     var raw = (typeof value === "string") ? parseInt(value, 10) : value;
     if (UI.prevVals[k] === undefined) UI.prevVals[k] = raw;
     else if (UI.prevVals[k] !== raw) {
-      UI.valFlash[k] = { delta: raw - UI.prevVals[k], until: Date.now() + 1400 };
+      // 変化したときだけ記録する。表示は2.2秒続き、アニメーションは最初の1回だけ。
+      UI.valFlash[k] = { delta: raw - UI.prevVals[k], until: Date.now() + 2200, shown: false };
       UI.prevVals[k] = raw;
+      setTimeout(function () {
+        if (UI.screen === "battle" && UI.game) renderBattle();
+      }, 2300);
     }
     var f = UI.valFlash[k];
     var on = f && f.until > Date.now();
+    var anim = false;
+    if (on && !f.shown) { f.shown = true; anim = true; }
     var dir = on ? (f.delta > 0 ? " up" : " down") : "";
     var badge = on ? "<i class='delta" + dir + "'>" + (f.delta > 0 ? "+" : "−") + Math.abs(f.delta) + "</i>" : "";
-    return "<span class='" + (cls || "") + (on ? " fx-num" + dir : "") + "'>" + label +
+    return "<span class='" + (cls || "") + (on ? " fx-num" + dir : "") + (anim ? " anim" : "") + "'>" + label +
       " <b>" + value + "</b>" + badge + "</span>";
   }
 
@@ -1312,7 +1365,8 @@
     bot.appendChild(el("div", "dim", "あなたの自陣スロット／トラップ枠"));
     var fr = el("div", "row");
     fr.style.gap = "5px";
-    var fieldRow = slotRow(me.field, window.Engine.RULES.fieldSlots, ME(), "field", false, me.lockedSlots);
+    var fieldRow = slotRow(me.field, window.Engine.RULES.fieldSlots, ME(), "field",
+      UI.targetMode && UI.targetMode.kind === "ownField", me.lockedSlots);
     fieldRow.style.flex = "1";
     fr.appendChild(fieldRow);
     var trap = el("div", "slot trap");
@@ -1326,7 +1380,8 @@
     var wrap = el("div", "handwrap");
     if (UI.targetMode) {
       var tbar = el("div", "bar");
-      var msg = el("div", "", UI.targetMode.kind === "weather" ? "天候を選んでください" : "光っているユニットを選んでください");
+      var msg = el("div", "", UI.targetMode.kind === "weather" ? "天候を選んでください" :
+        (UI.targetMode.kind === "ownField" ? "取り除く自陣のカードを選んでください" : "光っているユニットを選んでください"));
       msg.style.cssText = "flex:1;font-size:.82rem;color:#f2c14e;font-weight:700;display:flex;align-items:center";
       tbar.appendChild(msg);
       var cc = el("button", "btn sub small", "やめる");
@@ -1401,7 +1456,8 @@
   function playFromHand(card) {
     var g = UI.game;
     if (!g || g.active !== ME() || UI.busy) return;
-    if (card.target === "myUnitOnOpp" || card.target === "unitOnMe" || card.target === "weather") {
+    if (card.target === "myUnitOnOpp" || card.target === "unitOnMe" ||
+        card.target === "weather" || card.target === "ownField") {
       UI.targetMode = { card: card, kind: card.target };
       renderBattle();
       return;
@@ -1415,6 +1471,13 @@
     UI.targetMode = null;
     doPlay(card, { unitRef: unit });
   }
+  function chooseFieldTarget(entry) {
+    if (!UI.targetMode) return;
+    var card = UI.targetMode.card;
+    UI.targetMode = null;
+    doPlay(card, { fieldRef: entry });
+  }
+
   function chooseWeather(key) {
     if (!UI.targetMode) return;
     var card = UI.targetMode.card;
@@ -1435,16 +1498,20 @@
     showReveal(who, card, function () {
       var mark = g.log.length;
       var before = uidSnapshot();
+      var powBefore = powerSnapshot();
       var wxBefore = g.weather;
       g.play(who, card, choice);
       markNew(before);          // 置かれたカードをフェードインさせる
       renderBattle();
       collectGhosts();          // 消えたカードをフェードアウトさせる
       var afterLogs = function () {
-        g.cleanupUnits();
-        collectGhosts();
-        renderBattle();
-        done();
+        // どのユニットの影響が変わったかを1体ずつ見せてから片づける
+        powerChanges(powBefore, function () {
+          g.cleanupUnits();
+          collectGhosts();
+          renderBattle();
+          done();
+        });
       };
       if (g.weather !== wxBefore) {
         // 天候カードで天気が変わったときも、場面の切り替えと影響を知らせる
@@ -1536,6 +1603,7 @@
     if (card.target === "myUnitOnOpp") a.ti = g.players[OPP()].disease.indexOf(choice.unitRef);
     else if (card.target === "unitOnMe") a.ti = g.players[ME()].disease.indexOf(choice.unitRef);
     else if (card.target === "weather") a.wk = choice.weather;
+    else if (card.target === "ownField") a.fi = g.players[ME()].field.indexOf(choice.fieldRef);
     return a;
   }
 
@@ -1560,6 +1628,7 @@
     if (card.target === "myUnitOnOpp") choice.unitRef = g.players[ME()].disease[a.ti];
     else if (card.target === "unitOnMe") choice.unitRef = g.players[actor].disease[a.ti];
     else if (card.target === "weather") choice.weather = a.wk;
+    else if (card.target === "ownField") choice.fieldRef = g.players[actor].field[a.fi];
     playWithPacing(actor, card, choice, done);
   }
 
