@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>BIO-PATHO DUEL 遊び方</title>
+<style>
+  @page { size: A4 portrait; margin: 0; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    width:210mm;height:297mm;padding:6mm 8mm;
+    font-family:"Noto Sans CJK JP","Noto Sans JP",sans-serif;
+    color:#1d2a22;background:#fff;font-size:8pt;line-height:1.34;
+    -webkit-font-smoothing:antialiased;
+  }
+  .head{display:flex;align-items:flex-end;gap:4mm;border-bottom:1mm solid #2f7a4f;padding-bottom:1.2mm;margin-bottom:2mm}
+  .logo{font-size:17pt;font-weight:900;letter-spacing:.02em;color:#1d4d33;line-height:1}
+  .logo span{font-size:9.5pt;font-weight:700;color:#2f7a4f;margin-left:2mm;letter-spacing:0}
+  .head .sub{margin-left:auto;text-align:right;font-size:7.4pt;color:#55685c;line-height:1.35}
+  h2{
+    font-size:8.5pt;font-weight:900;color:#fff;background:#2f7a4f;
+    padding:.6mm 1.8mm;border-radius:.8mm;display:inline-block;margin-bottom:.9mm;letter-spacing:.03em;
+  }
+  h2.alt{background:#7a5b3a}
+  h2.alt2{background:#2d5f7a}
+  .grid{display:grid;gap:2.1mm}
+  .c2{grid-template-columns:1fr 1fr}
+  .c3{grid-template-columns:1.05fr 1fr 1fr}
+  .box{border:.28mm solid #c3d2c7;border-radius:1.4mm;padding:1.5mm 2mm;background:#fbfdfb}
+  .box.warm{background:#fdfbf6;border-color:#ddcdb4}
+  .box.cool{background:#f7fbfd;border-color:#bed3df}
+  b{font-weight:900}
+  .num{display:inline-block;width:3.6mm;height:3.6mm;line-height:3.6mm;text-align:center;
+    background:#2f7a4f;color:#fff;border-radius:50%;font-size:6.6pt;font-weight:900;margin-right:1mm}
+  ul{list-style:none}
+  li{margin-bottom:.5mm;padding-left:3mm;position:relative}
+  li::before{content:"▪";position:absolute;left:0;color:#2f7a4f;font-size:7pt}
+  table{border-collapse:collapse;width:100%;font-size:7.5pt}
+  th,td{border:.22mm solid #c3d2c7;padding:.6mm 1.3mm;text-align:left;vertical-align:top}
+  th{background:#eaf3ed;font-weight:900;white-space:nowrap}
+  td.k{background:#f4f8f5;font-weight:900;white-space:nowrap}
+  .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6mm}
+  .step{background:#eef5f0;border:.25mm solid #bcd5c4;border-radius:1.2mm;padding:1.1mm 1.4mm}
+  .step .t{font-weight:900;color:#1d4d33;font-size:8pt;margin-bottom:.4mm}
+  .board{border:.3mm solid #9fb6a6;border-radius:1.6mm;overflow:hidden}
+  .brow{display:flex;align-items:center;gap:1.4mm;padding:1mm 1.6mm;border-bottom:.22mm dashed #c3d2c7}
+  .brow:last-child{border-bottom:none}
+  .brow .lab{width:33mm;font-size:7.2pt;font-weight:900;flex:0 0 auto;line-height:1.25}
+  .brow .lab small{display:block;font-weight:400;color:#64796a;font-size:6.5pt}
+  .slots{display:flex;gap:1.2mm;flex:1}
+  .sl{flex:1;border:.25mm dashed #93a99a;border-radius:1mm;text-align:center;
+    font-size:6.6pt;color:#4e6355;padding:1.1mm .5mm;background:#fff}
+  .sl.dis{border-color:#c98a90;background:#fdf5f5;color:#8d4a50}
+  .sl.trap{flex:0 0 17mm;border-color:#c0a85e;background:#fdfaf0;color:#7c6420}
+  .opp{background:#fdf6f6}
+  .mine{background:#f5faf7}
+  .mid{background:#f3f6fa;text-align:center;font-size:7pt;font-weight:900;color:#2d5f7a;padding:1mm}
+  .zig{display:block;margin:.6mm auto .4mm}
+  .tag{display:inline-block;background:#e6efe9;border:.2mm solid #a9c4b3;border-radius:.8mm;
+    padding:.1mm 1.1mm;font-size:6.9pt;font-weight:700;color:#1d4d33;margin-right:.6mm}
+  .tag.r{background:#fbeaec;border-color:#d9a5ac;color:#8d3d47}
+  .tag.y{background:#fdf6e3;border-color:#d8bf7d;color:#7c6420}
+  .foot{margin-top:1.6mm;border-top:.28mm solid #c3d2c7;padding-top:1.1mm;
+    font-size:6.8pt;color:#55685c;display:flex;gap:3mm;align-items:flex-start}
+  .foot .note{flex:1}
+  .mini{font-size:7.2pt;color:#55685c}
+</style>
+</head>
+<body>
+
+<div class="head">
+  <div class="logo">BIO-PATHO DUEL<span>植物病理学 対戦カードゲーム</span></div>
+  <div class="sub">
+    1対1／全6ターン／デッキ20枚<br>
+    カード45種・植物5種・天候4種
+  </div>
+</div>
+
+<!-- ===== 目的とターンの流れ ===== -->
+<div class="grid c2" style="margin-bottom:2.1mm">
+  <div class="box">
+    <h2>ゲームの目的と勝ち方</h2>
+    <div>自分の植物を<b>健全に育てて守り</b>ながら、相手の植物に<b>病害を広げる</b>。</div>
+    <ul style="margin-top:.8mm">
+      <li>相手の植物の<b>HP（健全度）を0</b>にしたら勝ち</li>
+      <li><b>6ターン目（結実）</b>の終わりに両方残っていたら、<b>HPが高い方</b>の勝ち。同じなら引き分け</li>
+      <li>植物は試合ごとに<b>ランダム</b>で決まる。相手の植物は最初から公開される</li>
+    </ul>
+  </div>
+  <div class="box cool">
+    <h2 class="alt2">基本の数値</h2>
+    <table>
+      <tr><td class="k">手札</td><td>初期5枚・上限7枚・毎ターン1枚引く</td></tr>
+      <tr><td class="k">コスト</td><td>1ターン目3、毎ターン+1。<b>後攻は1ターン目+2</b></td></tr>
+      <tr><td class="k">スロット</td><td>自陣3・病害3・トラップ1</td></tr>
+      <tr><td class="k">デッキ</td><td>20枚ちょうど。同名はコモン3／レア2／スーパーレア1まで</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ===== ターンの流れ ===== -->
+<h2>ターンの流れ（両者が1回ずつ行動して1ターン）</h2>
+<div class="flow" style="margin-bottom:2.1mm">
+  <div class="step"><div class="t"><span class="num">1</span>ドロー</div>山札から1枚引く。山札が尽きたら捨て札を戻す</div>
+  <div class="step"><div class="t"><span class="num">2</span>コスト回復</div>その手番に使えるコストが決まる</div>
+  <div class="step"><div class="t"><span class="num">3</span>メイン</div>コストを払ってカードを使う。何枚でも可</div>
+  <div class="step"><div class="t"><span class="num">4</span>エンド</div>病害が進行してHPが減る→QS上昇→継続効果→天候（2ターンごと）</div>
+</div>
+
+<!-- ===== 盤面 ===== -->
+<h2 class="alt2">盤面の見かた</h2>
+<div class="board" style="margin-bottom:2.1mm">
+  <div class="brow opp">
+    <div class="lab">相手の自陣スロット<small>相手の共生微生物・受容体</small></div>
+    <div class="slots"><div class="sl">自陣</div><div class="sl">自陣</div><div class="sl">自陣</div></div>
+  </div>
+  <div class="brow opp">
+    <div class="lab">相手の病害スロット<small>あなたが送り込んだ病害</small></div>
+    <div class="slots"><div class="sl dis">病害</div><div class="sl dis">病害</div><div class="sl dis">病害</div></div>
+  </div>
+  <div class="mid">共有：天候（晴天／高温多湿／長雨／乾燥）・ターン数・コスト</div>
+  <div class="brow mine">
+    <div class="lab">あなたの病害スロット<small>相手が送り込んだ病害</small></div>
+    <div class="slots"><div class="sl dis">病害</div><div class="sl dis">病害</div><div class="sl dis">病害</div></div>
+  </div>
+  <div class="brow mine">
+    <div class="lab">あなたの自陣・トラップ<small>共生微生物・受容体／伏せカード</small></div>
+    <div class="slots"><div class="sl">自陣</div><div class="sl">自陣</div><div class="sl">自陣</div><div class="sl trap">トラップ</div></div>
+  </div>
+</div>
+
+<!-- ===== ジグザグモデル と しくみ ===== -->
+<div class="grid c2" style="margin-bottom:2.1mm">
+  <div class="box">
+    <h2>ジグザグモデル（攻防の中心）</h2>
+    <svg class="zig" width="330" height="80" viewBox="0 4 330 84">
+      <line x1="8" y1="84" x2="324" y2="84" stroke="#9fb6a6" stroke-width="1"/>
+      <text x="4" y="12" font-size="8" fill="#55685c" transform="rotate(-90 10,46)">防御の強さ</text>
+      <polyline points="14,74 60,74 86,30 128,30 150,62 192,62 214,12 258,12 278,48 322,48"
+        fill="none" stroke="#2f7a4f" stroke-width="2.6" stroke-linejoin="round"/>
+      <circle cx="86" cy="30" r="3" fill="#2f7a4f"/><circle cx="150" cy="62" r="3" fill="#b0443c"/>
+      <circle cx="214" cy="12" r="3" fill="#2f7a4f"/><circle cx="278" cy="48" r="3" fill="#b0443c"/>
+      <text x="30" y="68" font-size="9" fill="#1d2a22">①PAMP認識</text>
+      <text x="90" y="24" font-size="9" font-weight="700" fill="#1d4d33">PTI</text>
+      <text x="113" y="56" font-size="9" fill="#b0443c">②エフェクター</text>
+      <text x="218" y="10" font-size="9" font-weight="700" fill="#1d4d33">ETI</text>
+      <text x="196" y="30" font-size="9" fill="#1d2a22">③R遺伝子</text>
+      <text x="264" y="68" font-size="9" fill="#b0443c">④変異で回避</text>
+    </svg>
+    <ul>
+      <li><b>①PTI</b>　病害要因はPAMP（flg22・キチン）を持つ。対応する<b>受容体</b>が自陣にあると、そのユニットの影響が<b>半分</b></li>
+      <li><b>②エフェクター</b>　PTIをかいくぐり、相手の<b>防御レベル−1</b>。受容体も一時停止</li>
+      <li><b>③ETI</b>　対応する<b>R遺伝子</b>があるとエフェクターを認識し、影響<b>−4</b>＋防御+1（遺伝子対遺伝子説）</li>
+      <li><b>④変異</b>　エフェクター変異カードで認識を逃れる（抵抗性の打破）</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h2>覚えておく6つのしくみ</h2>
+    <ul>
+      <li><b>宿主特異性</b>　宿主でない植物に出すと影響が<b>半分</b>（非宿主抵抗性）。宿主域の広い菌は単体の力が控えめ</li>
+      <li><b>SA/JAの拮抗</b>　<span class="tag">SA</span>は活物寄生性に、<span class="tag">JA/ET</span>は殺生性に効く。<b>片方を使うともう片方が半分</b>になる</li>
+      <li><b>過敏感反応（HR）</b>　自分の病害ユニットを取り除く。代償にHP−2と自陣1枠が2ターン停止。<b>殺生性には逆効果</b></li>
+      <li><b>クオラムセンシング（QS）</b>　エンドに、相手のスロットにいる自分の<b>細菌の数</b>だけ上昇。<b>6以上</b>で分泌物質・バイオフィルムが強化</li>
+      <li><b>抗菌作用（トラップ）</b>　伏せておき、相手が次に出す<b>微生物カードを打ち消す</b>。耐性株には効かない</li>
+      <li><b>スロットの回転</b>　影響が<b>0以下</b>→病斑が治まって消滅／<b>2回続けて</b>抑え込む→定着できず消滅</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ===== 植物と天候 ===== -->
+<div class="grid c2" style="margin-bottom:2mm">
+  <div class="box warm">
+    <h2 class="alt">植物5種の特性（実在の防御形質にもとづく）</h2>
+    <table>
+      <tr><th>植物</th><th>HP</th><th>特性</th></tr>
+      <tr><td class="k">トマト</td><td>30</td><td>システミン：傷害シグナルで<b>JA系カードが2倍</b></td></tr>
+      <tr><td class="k">キャベツ</td><td>30</td><td>グルコシノレート：<b>殺生性の影響−1</b>／菌根を作らず菌根菌が無効</td></tr>
+      <tr><td class="k">イネ</td><td>30</td><td>ケイ酸：<b>糸状菌の影響−1</b>／湛水のため菌根菌の効果が半分</td></tr>
+      <tr><td class="k">ブドウ</td><td>33</td><td>木本：HPが高いが<b>コスト回復が1少ない</b>／ファイトアレキシン</td></tr>
+      <tr><td class="k">ジャガイモ</td><td>28</td><td>塊茎：<b>回復カード+1</b>／疫病菌・軟腐病菌の影響+1</td></tr>
+    </table>
+  </div>
+  <div class="box">
+    <h2>カードの種類と天候</h2>
+    <div style="margin-bottom:1.2mm">
+      <span class="tag r">病害要因 13</span><span class="tag">防御 7</span><span class="tag">共生微生物 6</span><span class="tag">分泌物質 6</span><span class="tag y">農家 4</span><span class="tag y">肥料 3</span><span class="tag y">特殊 4</span><span class="tag y">天候 1</span><span class="tag y">害虫 1</span>
+    </div>
+    <div class="mini" style="margin-bottom:1.2mm">
+      すべてのカードが<b>①基本効果</b>（必ず発動）と<b>②相乗効果</b>（条件つき）を持つ。相乗効果には<b>強め合う</b>ものと<b>打ち消し合う</b>ものがある。
+    </div>
+    <table>
+      <tr><th>天候</th><th>主な影響（2ターンごとに変化）</th></tr>
+      <tr><td class="k">晴天</td><td>葉が乾き、多くの病原菌が動きにくい</td></tr>
+      <tr><td class="k">高温多湿</td><td>青枯病菌・軟腐病菌などが<b>×1.5</b></td></tr>
+      <tr><td class="k">長雨</td><td>いもち病菌・べと病菌などが<b>×1.5</b>／殺菌剤は効果半減</td></tr>
+      <tr><td class="k">乾燥</td><td>多くの菌が<b>×0.5</b>／うどんこ病菌は<b>×1.5</b></td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ===== 試合の外 ===== -->
+<div class="box cool">
+  <h2 class="alt2">試合のあとにできること</h2>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2.4mm">
+    <div><b>コイン</b><br>勝利100／引き分け60／敗北30。HR・ETIの初発動でボーナス</div>
+    <div><b>ショップ</b><br>カードパック5枚入り150コイン。<br><b style="white-space:nowrap">5枚目はレア以上が確定</b></div>
+    <div><b>デッキ編集・図鑑</b><br>20枚ちょうどで保存。図鑑で全45種の解説を読める</div>
+    <div><b>カード作成・対戦</b><br>部品を組み合わせて自作カードを作成。<br>4桁の番号で友達とオンライン対戦</div>
+  </div>
+</div>
+
+<div class="foot">
+  <div class="note">
+    このゲームは<b>植物病理学の教育・学習用の教材</b>です。カードの解説は教科書レベルの一般的な知識にとどめ、ゲームのために単純化した点は各カードの「ゲーム上の単純化」に明記しています。
+    実際の防除は、登録された農薬の使用方法と、地域の指導機関の情報にしたがってください。
+  </div>
+  <div style="text-align:right;white-space:nowrap">
+    <b>BIO-PATHO DUEL</b> v1.8.0<br>遊び方 1ページ版
+  </div>
+</div>
+
+</body>
+</html>

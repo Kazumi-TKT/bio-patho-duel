@@ -597,3 +597,57 @@ small,.dim{color:var(--dim);font-size:.82rem}
 /* ---------- 影響が変わったユニット ---------- */
 .unit.fx-boost{animation:wxUp .85s ease;box-shadow:0 0 0 2px #ff9a5a,0 0 18px rgba(255,154,90,.7);z-index:4}
 .unit.fx-weaken{animation:wxDown .85s ease;box-shadow:0 0 0 2px #7fd7ff,0 0 18px rgba(127,215,255,.6);z-index:4}
+
+/* ---------- 微生物の簡易イラスト（画像がないとき） ---------- */
+.art.svgart,.bigart.svgart{position:relative;padding:3px}
+.cardart{width:100%;height:100%;display:block}
+.art.svgart .cardart{max-height:100%}
+.bigart.svgart .cardart{max-width:150px;margin:0 auto}
+.hostb{
+  position:absolute;right:2px;bottom:2px;font-size:.72rem;line-height:1;
+  background:rgba(10,18,13,.78);border:1px solid var(--line);border-radius:5px;padding:1px 3px
+}
+.hostb.wide{font-size:.52rem;font-weight:700;color:#ffd9de;border-color:#8d4a50}
+.hostb + .hostb{right:20px}
+.hostb + .hostb + .hostb{right:38px}
+.bigart.svgart .hostb{font-size:1.2rem;right:8px;bottom:8px;padding:2px 6px}
+.bigart.svgart .hostb.wide{font-size:.8rem}
+.bigart.svgart .hostb + .hostb{right:46px}
+.bigart.svgart .hostb + .hostb + .hostb{right:84px}
+.card.big .art.svgart .cardart{max-height:106px}
+
+/* ---------- 天候の切り替え演出 ---------- */
+#wxfx{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:460px;
+  z-index:78;display:none;align-items:center;justify-content:center;pointer-events:none}
+#wxfx.on{display:flex;animation:wxbg .45s ease}
+#wxfx.on.wx-sunny{background:radial-gradient(circle,rgba(93,82,35,.92),rgba(10,16,12,.95) 72%)}
+#wxfx.on.wx-humid{background:radial-gradient(circle,rgba(47,74,70,.92),rgba(10,16,12,.95) 72%)}
+#wxfx.on.wx-rain{background:radial-gradient(circle,rgba(36,58,82,.92),rgba(10,16,12,.95) 72%)}
+#wxfx.on.wx-dry{background:radial-gradient(circle,rgba(82,68,42,.92),rgba(10,16,12,.95) 72%)}
+@keyframes wxbg{from{opacity:0}to{opacity:1}}
+.wxbox{position:relative;width:200px;height:200px;display:flex;align-items:center;justify-content:center}
+.wxicon{font-size:4.6rem;line-height:1;filter:drop-shadow(0 6px 18px rgba(0,0,0,.6))}
+.wxname{margin-top:6px;font-size:1.05rem;font-weight:800;letter-spacing:.08em;color:#eaf6ee}
+.wxold,.wxnew{position:absolute;text-align:center}
+.wxold{animation:wxOut .62s ease forwards}
+.wxnew{opacity:0;animation:wxIn .72s cubic-bezier(.2,.9,.3,1.3) .52s forwards}
+@keyframes wxOut{
+  0%{opacity:1;transform:scale(1) rotate(0)}
+  60%{opacity:.5;transform:scale(.72) rotate(-14deg)}
+  100%{opacity:0;transform:scale(.4) rotate(-26deg)}
+}
+@keyframes wxIn{
+  0%{opacity:0;transform:scale(.35) rotate(22deg)}
+  55%{opacity:1;transform:scale(1.26) rotate(-5deg)}
+  78%{transform:scale(.96) rotate(2deg)}
+  100%{opacity:1;transform:scale(1.06) rotate(0)}
+}
+.wxray{position:absolute;width:190px;height:190px;border-radius:50%;
+  border:3px solid rgba(255,255,255,.28);opacity:0;animation:wxRay .8s ease .5s}
+@keyframes wxRay{
+  0%{opacity:.9;transform:scale(.3)}
+  100%{opacity:0;transform:scale(1.5)}
+}
+.wxlead{position:absolute;top:calc(50% - 150px);font-size:.92rem;font-weight:800;letter-spacing:.16em;
+  color:#cfe0d2;opacity:0;animation:wxLead 1.2s ease}
+@keyframes wxLead{0%{opacity:0}25%{opacity:1}75%{opacity:1}100%{opacity:0}}

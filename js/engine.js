@@ -18,6 +18,8 @@
     fieldSlots: 3,
     diseaseSlots: 3,
     qsThreshold: 6,        // QS発動の値
+    qsTier1: 6,            // QSがこの値以上で、自分の細菌ユニットの影響+1
+    qsTier2: 9,            // QSがこの値以上で、自分の細菌ユニットの影響+2
     qsMax: 10,
     nonHostFactor: 0.5,    // 非宿主抵抗性
     ptiFactor: 0.5,        // PTIによる軽減
@@ -351,7 +353,15 @@
     var R = Engine.RULES;
     var d = this.players[defIdx];
     var cu = unit.card.unit;
-    var p = cu.power + unit.bonus;
+    // クオラムセンシング：細菌は、送り込んだ側のQSが高いほど病原性が強まる
+    // （QSは細菌が仲間の密度を感知するしくみなので、糸状菌・卵菌には乗らない）
+    var qsBonus = 0;
+    if (unit.card.tags.indexOf("細菌") >= 0) {
+      var atk = this.players[unit.owner];
+      if (atk.qs >= R.qsTier2) qsBonus = 2;
+      else if (atk.qs >= R.qsTier1) qsBonus = 1;
+    }
+    var p = cu.power + unit.bonus + qsBonus;
     if (p <= 0) return { value: 0, pti: false, nonHost: false };
 
     var nonHost = !(cu.host.indexOf("all") >= 0 || cu.host.indexOf(d.plant.key) >= 0);
@@ -386,6 +396,7 @@
     // 防御レベルはエンドフェーズに受ける合計から引く（unitTotal を参照）
 
     return { value: Math.max(0, Math.floor(p)), pti: pti, ptiUid: ptiUid, trait: trait, weak: weak, sterile: sterile,
+             qsBonus: qsBonus,
              weakLabel: d.plant.vulnerable ? d.plant.vulnerable.label : "",
              traitLabel: d.plant.reduce ? d.plant.reduce.label : "", nonHost: nonHost, weather: wm };
   };
@@ -457,6 +468,7 @@
       if (r.weather < 1) note.push("天候で弱体化");
       if (r.weak) note.push(r.weakLabel);
       if (r.sterile) note.push("生物的空白+1");
+      if (r.qsBonus) note.push("QSで+" + r.qsBonus);
       if (cut > 0) note.push("防御レベルで −" + cut);
       var nm = unit.card.name.split("（")[0];
       steps.push({

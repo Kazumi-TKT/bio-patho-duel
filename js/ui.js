@@ -58,12 +58,22 @@
       img.loading = "lazy";
       img.alt = "";
       img.src = obj.image;
-      img.onerror = function () { box.innerHTML = ""; box.textContent = obj.emoji || "🧬"; };
+      img.onerror = function () { box.innerHTML = ""; fallbackArt(box, obj); };
       box.appendChild(img);
+    } else {
+      fallbackArt(box, obj);
+    }
+    return box;
+  }
+
+  // 画像がないときの表示：微生物カードはSVGのイラスト、それ以外は絵文字
+  function fallbackArt(box, obj) {
+    if (window.CardArt && obj.tags && window.CardArt.has(obj)) {
+      box.classList.add("svgart");
+      box.innerHTML = window.CardArt.svg(obj) + window.CardArt.hostBadge(obj);
     } else {
       box.textContent = obj.emoji || "🧬";
     }
-    return box;
   }
 
   /* ---------- カードの見た目 ---------- */
@@ -141,6 +151,9 @@
         }
         var box = el("div", "eff-box");
         box.appendChild(el("div", "lbl", "病害要因のデータ"));
+        if (window.CardArt && window.CardArt.shapeLabel(card)) {
+          box.appendChild(el("div", "dim", esc(window.CardArt.shapeLabel(card))));
+        }
         box.appendChild(el("div", "", "影響：<b>" + u.power + "</b>　宿主：" + esc(hosts) +
           "<br>生活様式：" + (LIFESTYLE_LABEL[u.lifestyle] || "—") +
           "<br>PAMP：" + (u.pamp || "なし") + (u.soilborne ? "<br>土壌伝染性" : "") +
@@ -873,7 +886,7 @@
             else next();
           };
           if (UI.game.weather !== wxB) {
-            showBanner("天候が " + UI.game.weatherInfo().name + " に変わった", "wx", function () {
+            weatherTransition(wxB, UI.game.weather, function () {
               weatherImpact(wxB, UI.game.weather, afterWx);
             });
           } else afterWx();
@@ -1003,6 +1016,47 @@
     }, 1.8);
   }
 
+  /* ---------- 天候の切り替え演出 ----------
+   * いまの天候アイコンを中央に大きく出して消し、新しい天候が現れる。
+   * 「場面が変わった」ことを、盤面を見る前に分からせるための演出です。
+   * ------------------------------------------------------------------ */
+  function weatherInfoOf(key) {
+    for (var i = 0; i < window.WEATHER_DATA.length; i++) {
+      if (window.WEATHER_DATA[i].key === key) return window.WEATHER_DATA[i];
+    }
+    return window.WEATHER_DATA[0];
+  }
+
+  function weatherTransition(oldKey, newKey, cb) {
+    var ov = $("wxfx");
+    if (!ov || oldKey === newKey) { cb(); return; }
+    var a = weatherInfoOf(oldKey), b = weatherInfoOf(newKey);
+    ov.innerHTML = "";
+    ov.className = "on wx-" + newKey;
+    var box = el("div", "wxbox");
+    var oldEl = el("div", "wxold");
+    oldEl.innerHTML = "<div class='wxicon'>" + a.emoji + "</div><div class='wxname'>" + esc(a.name) + "</div>";
+    var newEl = el("div", "wxnew");
+    newEl.innerHTML = "<div class='wxicon'>" + b.emoji + "</div><div class='wxname'>" + esc(b.name) + "</div>";
+    var ray = el("div", "wxray");
+    box.appendChild(ray);
+    box.appendChild(oldEl);
+    box.appendChild(newEl);
+    ov.appendChild(box);
+    ov.appendChild(el("div", "wxlead", "天候が変わる"));
+
+    var k = speedKey();
+    var scale = k === "fast" ? 0.7 : (k === "normal" ? 0.85 : 1);
+    var total = Math.round(1500 * scale);
+    announce("天候が " + b.name + " に変わった", "wx");
+    setTimeout(function () {
+      ov.className = "";
+      ov.innerHTML = "";
+      renderBattle();
+      cb();
+    }, total);
+  }
+
   /* ---------- どのユニットの影響が変わったかを見せる ----------
    * SA/JAシグナル、殺菌剤、細胞壁分解酵素、ETIなど、ユニットの影響値を
    * 動かすカードを使ったあとに、変わったユニットを1体ずつ光らせます。
@@ -1122,6 +1176,22 @@
     return e;
   }
 
+  // 自陣スロットに置かれたカード1枚分の表示
+  function fieldNode(entry, pickable) {
+    var card = entry.card;
+    var fe = el("div", "unit" + (UI.newUids && UI.newUids[entry.uid] ? " fx-appear" : "") +
+      (UI.hlUids && UI.hlUids[entry.uid] ? " " + UI.hlUids[entry.uid] : ""));
+    if (entry.uid) fe.dataset.uid = entry.uid;
+    fe.appendChild(el("div", "u-em", card.emoji || "🧬"));
+    fe.appendChild(el("div", "u-nm", esc(shortName(card.name))));
+    fe.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      if (pickable) { chooseFieldTarget(entry); return; }
+      openCardSheet(card, {});
+    });
+    return fe;
+  }
+
   function slotRow(units, count, defIdx, cls, selectable, lockedSlots) {
     var row = el("div", "slots");
     var ghosts = ghostsFor(cls, defIdx);   // 消えたカードの残像（空きスロットに順に置く）
@@ -1134,22 +1204,12 @@
             s.appendChild(unitNode(units[i], defIdx, selectable && isSelectable(units[i])));
             if (selectable && isSelectable(units[i])) s.classList.add("selectable");
           } else {
-            var fentry = units[i];
-            var fcard = fentry.card;
             var pickable = selectable && cls === "field" &&
               UI.targetMode && UI.targetMode.kind === "ownField" && defIdx === ME();
-            var fe = el("div", "unit" + (UI.newUids && UI.newUids[fentry.uid] ? " fx-appear" : "") +
-              (UI.hlUids && UI.hlUids[fentry.uid] ? " " + UI.hlUids[fentry.uid] : ""));
-            if (fentry.uid) fe.dataset.uid = fentry.uid;
-            fe.appendChild(el("div", "u-em", fcard.emoji || "🧬"));
-            fe.appendChild(el("div", "u-nm", esc(shortName(fcard.name))));
             if (pickable) s.classList.add("selectable");
-            fe.addEventListener("click", function (ev) {
-              ev.stopPropagation();
-              if (pickable) { chooseFieldTarget(fentry); return; }
-              openCardSheet(fcard, {});
-            });
-            s.appendChild(fe);
+            // ※ ループの中で関数を作ると、var は最後の値を共有してしまう。
+            //   fieldNode に引数で渡すことで、1枠ごとに正しいカードを覚えさせる。
+            s.appendChild(fieldNode(units[i], pickable));
           }
         }
       } else {
@@ -1516,7 +1576,7 @@
       if (g.weather !== wxBefore) {
         // 天候カードで天気が変わったときも、場面の切り替えと影響を知らせる
         flushLogs(mark, function () {
-          showBanner("天候が " + g.weatherInfo().name + " に変わった", "wx", function () {
+          weatherTransition(wxBefore, g.weather, function () {
             weatherImpact(wxBefore, g.weather, afterLogs);
           });
         }, line);
@@ -1921,7 +1981,8 @@
       ["SA/JAの拮抗", "SA系カードは活物寄生性・半活物寄生性に、JA/ET系カードは殺生性に強く効きます。片方を使うと、次の自分の手番までもう片方の効果が半分になります。"],
       ["過敏感反応（HR）", "自分の病害スロットのユニットを取り除けますが、HPが減り自陣スロット1枠が2ターン使えなくなります。殺生性の菌には逆効果です。"],
       ["クオラムセンシング（QS）", "エンドフェーズに、相手の病害スロットにいる自分の<b>細菌</b>の数だけQSが増えます（QSは細菌どうしのやり取りなので、糸状菌・卵菌では増えません）。QSが" +
-        R.qsThreshold + "以上になると分泌物質やバイオフィルム系のカードが強化されます。クオラムクエンチングカードで下げられます。"],
+        R.qsTier1 + "〜" + (R.qsTier2 - 1) + "のあいだは自分の細菌ユニットの影響が<b>+1</b>、" + R.qsTier2 +
+        "以上では<b>+2</b>になり、分泌物質やバイオフィルム系のカードも強化されます。密度が高いほど病原性が強まるという、細菌に特有のしくみです。クオラムクエンチングカードで下げられます。"],
       ["抗菌作用カード（トラップ）", "トラップ枠に伏せておくと、相手が次に微生物カード（病害要因・共生微生物）を出したとき自動で発動し、その効果を打ち消します。耐性株カードの効果を受けたカードは打ち消せません。"],
       ["病害スロットの回転", "病害要因ユニットは、①殺菌剤・ETI・SA/JAなどで素の影響値が0以下になると「病斑が治まった」として場を離れます。②PTIや非宿主抵抗性、防御レベルで実際のダメージを0に抑えたエンドが" +
         R.idleLimit + "回続くと「定着できなかった」として場を離れます（ユニットに未定着の表示が出ます）。抑え込めばスロットが空き、新しいカードを置けるようになります。"],

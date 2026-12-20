@@ -228,3 +228,18 @@ git push
 
 > セキュリティヘッダーは `netlify.toml` に入れてあります。
 > `index.html` に書いたスクリプトを動かすため、CSP には `script-src 'self' 'unsafe-inline'` を指定しています。
+
+---
+
+## 11. 配布用のルール説明（A4・1ページ）
+
+`docs/rules_a4.html` が、A4縦1ページのルール説明の原稿です。そのままブラウザで開いて
+**印刷 → PDFとして保存**（用紙A4・余白なし・背景のグラフィックを印刷する）とPDFになります。
+書き出し済みのものは `docs/BIO-PATHO_DUEL_遊び方.pdf` です。
+
+`docs/card_map_a4.html` は、カードどうしの関係をまとめた**カード相関図**（A4縦1ページ）です。
+同じように印刷してPDFにできます。書き出し済みのものは `docs/BIO-PATHO_DUEL_カード相関図.pdf`、
+図を作り直すスクリプトは `docs/make_card_map.py`（`python3 docs/make_card_map.py` で `map_a4.html` を再生成）です。
+
+ルールやカードを変更したときは、`docs/rules_a4.html` の数値も直してください
+（ターン数・コスト・スロット数などは `js/engine.js` の `Engine.RULES` が元になっています）。
