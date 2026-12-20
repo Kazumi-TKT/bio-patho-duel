@@ -20,8 +20,10 @@
   /* ---------- どのかたちで描くかを決める ---------- */
   CardArt.shapeOf = function (card) {
     var t = card.tags || [];
+    // イラストは「相手に送り込むカード」＝病害要因と害虫だけに描く。
+    // 共生微生物などの味方カードは絵文字のままにして、敵味方を見た目で区別する。
+    if (card.type !== "disease_agent" && card.type !== "pest") return null;
     if (t.indexOf("害虫") >= 0) return "pest";
-    if (card.id === "SYM-001") return "mycorrhiza";      // アーバスキュラー菌根菌
     if (t.indexOf("卵菌") >= 0) return "oomycete";
     if (t.indexOf("原生生物") >= 0) return "protist";
     if (t.indexOf("糸状菌") >= 0) return "fungus";

@@ -27,6 +27,8 @@ var CORE = [
   "./js/storage.js?v=" + VERSION,
   "./js/online.js?v=" + VERSION,
   "./js/imagedb.js?v=" + VERSION,
+  "./js/art.js?v=" + VERSION,
+  "./js/fx.js?v=" + VERSION,
   "./js/maker.js?v=" + VERSION,
   "./js/ui.js?v=" + VERSION,
   "./images/icons/icon-192.png",

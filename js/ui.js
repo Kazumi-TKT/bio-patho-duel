@@ -1020,6 +1020,15 @@
    * いまの天候アイコンを中央に大きく出して消し、新しい天候が現れる。
    * 「場面が変わった」ことを、盤面を見る前に分からせるための演出です。
    * ------------------------------------------------------------------ */
+  // 速度設定を、長い演出の伸び縮みの倍率に変える。
+  // 「速い」でもテンポが崩れない程度にとどめている。
+  function fxScale() {
+    var k = speedKey();
+    if (k === "fast") return 0.78;
+    if (k === "normal") return 1;
+    return 1.15;   // ゆっくり／タップ送り
+  }
+
   function weatherInfoOf(key) {
     for (var i = 0; i < window.WEATHER_DATA.length; i++) {
       if (window.WEATHER_DATA[i].key === key) return window.WEATHER_DATA[i];
@@ -1045,13 +1054,14 @@
     ov.appendChild(box);
     ov.appendChild(el("div", "wxlead", "天候が変わる"));
 
-    var k = speedKey();
-    var scale = k === "fast" ? 0.7 : (k === "normal" ? 0.85 : 1);
-    var total = Math.round(1500 * scale);
+    var scale = fxScale();
+    var total = Math.round(3000 * scale);
+    ov.style.setProperty("--wxs", scale);
     announce("天候が " + b.name + " に変わった", "wx");
     setTimeout(function () {
       ov.className = "";
       ov.innerHTML = "";
+      ov.style.removeProperty("--wxs");
       renderBattle();
       cb();
     }, total);
@@ -1556,6 +1566,20 @@
     announce(line, "play");
     renderBattle();
     showReveal(who, card, function () {
+      specialFX(card, function () { afterReveal(who, card, choice, done, line); });
+    });
+  }
+
+  // 特別演出を持つカードなら、効果を出す前に見せ場をはさむ
+  function specialFX(card, cb) {
+    if (!window.CardFX || !window.CardFX.has(card)) { cb(); return; }
+    if (!window.Save.data.settings.fx) { cb(); return; }
+    window.CardFX.play(card, fxScale(), cb);
+  }
+
+  function afterReveal(who, card, choice, done, line) {
+    var g = UI.game;
+    {
       var mark = g.log.length;
       var before = uidSnapshot();
       var powBefore = powerSnapshot();
@@ -1583,7 +1607,7 @@
       } else {
         flushLogs(mark, afterLogs, line);
       }
-    });
+    }
   }
 
   function doPlay(card, choice) {
@@ -1987,6 +2011,7 @@
       ["病害スロットの回転", "病害要因ユニットは、①殺菌剤・ETI・SA/JAなどで素の影響値が0以下になると「病斑が治まった」として場を離れます。②PTIや非宿主抵抗性、防御レベルで実際のダメージを0に抑えたエンドが" +
         R.idleLimit + "回続くと「定着できなかった」として場を離れます（ユニットに未定着の表示が出ます）。抑え込めばスロットが空き、新しいカードを置けるようになります。"],
       ["コインとカード集め", "試合が終わるとコインがもらえます（勝利100／引き分け60／敗北30）。HRやETIを発動するとボーナスがつき、初めて発動したときはさらに加算されます。コインはショップでカードパック（5枚入り・150コイン）に使えます。5枚目はレア以上が確定です。上限まで持っているカードが出たときはコインに変わります。"],
+      ["演出について", "オートクレーブ・遺伝子組換え・過敏感反応（HR）・土壌消毒の4枚には、使ったときだけ流れる専用の演出があります。<b>画面をタップすると途中で飛ばせます</b>。演出そのものを止めたいときは、設定の「文字演出」をオフにしてください。進む速さは設定の「演出の速さ」で変えられます。"],
       ["デッキ編集", "デッキはちょうど20枚で保存できます。同名カードはコモン3枚、レア2枚、スーパーレア1枚までで、所持している枚数までしか入れられません。デッキは何個でも作れて、ホーム画面で使うデッキを選べます。"],
       ["友達と対戦（オンライン）", "ホーム画面の「友達と対戦」から、片方が部屋を作ると4桁の番号が出ます。相手がその番号を入れると対戦が始まります。やり取りするのは「どのカードを使ったか」という記録だけで、両方の端末が同じ盤面を再現します。対戦中はインターネット接続が必要です。部屋は1時間で消え、相手が60秒応答しないと中断になります。"],
       ["植物の種類", "トマト（システミンでJA系が2倍）、キャベツ（グルコシノレートで殺生性に強い。菌根を作らない）、イネ（ケイ酸で糸状菌の影響−1。湛水で菌根菌が半減）、ブドウ（木本でHPが高いがコスト回復が遅い）、ジャガイモ（塊茎で回復カードの効果+1。ただしHPはやや低く、疫病菌と軟腐病菌の影響+1）の5種類から、試合ごとにランダムで決まります。"],

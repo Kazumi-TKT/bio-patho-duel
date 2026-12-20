@@ -629,25 +629,124 @@ small,.dim{color:var(--dim);font-size:.82rem}
 .wxicon{font-size:4.6rem;line-height:1;filter:drop-shadow(0 6px 18px rgba(0,0,0,.6))}
 .wxname{margin-top:6px;font-size:1.05rem;font-weight:800;letter-spacing:.08em;color:#eaf6ee}
 .wxold,.wxnew{position:absolute;text-align:center}
-.wxold{animation:wxOut .62s ease forwards}
-.wxnew{opacity:0;animation:wxIn .72s cubic-bezier(.2,.9,.3,1.3) .52s forwards}
+.wxold{animation:wxOut calc(.95s * var(--wxs,1)) ease forwards}
+.wxnew{opacity:0;animation:wxIn calc(1.05s * var(--wxs,1)) cubic-bezier(.2,.9,.3,1.3) calc(.8s * var(--wxs,1)) forwards}
 @keyframes wxOut{
   0%{opacity:1;transform:scale(1) rotate(0)}
-  60%{opacity:.5;transform:scale(.72) rotate(-14deg)}
+  45%{opacity:.85;transform:scale(.92) rotate(-6deg)}
   100%{opacity:0;transform:scale(.4) rotate(-26deg)}
 }
 @keyframes wxIn{
   0%{opacity:0;transform:scale(.35) rotate(22deg)}
-  55%{opacity:1;transform:scale(1.26) rotate(-5deg)}
-  78%{transform:scale(.96) rotate(2deg)}
-  100%{opacity:1;transform:scale(1.06) rotate(0)}
+  42%{opacity:1;transform:scale(1.3) rotate(-5deg)}
+  62%{transform:scale(.96) rotate(2deg)}
+  100%{opacity:1;transform:scale(1.08) rotate(0)}
 }
 .wxray{position:absolute;width:190px;height:190px;border-radius:50%;
-  border:3px solid rgba(255,255,255,.28);opacity:0;animation:wxRay .8s ease .5s}
+  border:3px solid rgba(255,255,255,.28);opacity:0;
+  animation:wxRay calc(1.1s * var(--wxs,1)) ease calc(.78s * var(--wxs,1))}
 @keyframes wxRay{
   0%{opacity:.9;transform:scale(.3)}
-  100%{opacity:0;transform:scale(1.5)}
+  100%{opacity:0;transform:scale(1.55)}
 }
 .wxlead{position:absolute;top:calc(50% - 150px);font-size:.92rem;font-weight:800;letter-spacing:.16em;
-  color:#cfe0d2;opacity:0;animation:wxLead 1.2s ease}
-@keyframes wxLead{0%{opacity:0}25%{opacity:1}75%{opacity:1}100%{opacity:0}}
+  color:#cfe0d2;opacity:0;animation:wxLead calc(2.9s * var(--wxs,1)) ease}
+@keyframes wxLead{0%{opacity:0}10%{opacity:1}80%{opacity:1}100%{opacity:0}}
+
+/* ===================== 特別演出（js/fx.js） =====================
+ * 一部のカードだけに流れる、3秒ほどの見せ場です。
+ * 速度設定は --fxs（1 がふつう）で全体を伸び縮みさせています。
+ * ============================================================== */
+#cardfx{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:460px;
+  z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(circle,rgba(14,30,24,.94),rgba(6,10,8,.97) 72%)}
+#cardfx.on{display:flex;animation:fxBg calc(.4s * var(--fxs,1)) ease}
+@keyframes fxBg{from{opacity:0}to{opacity:1}}
+.fxstage{position:relative;width:180px;height:180px;display:flex;align-items:center;justify-content:center}
+.fxcap{font-weight:800;letter-spacing:.1em;color:#eaf6ee;text-align:center;padding:0 18px;opacity:0;
+  text-shadow:0 2px 10px rgba(0,0,0,.7)}
+.fxcap-top{font-size:1.5rem;margin-bottom:18px;font-variant-numeric:tabular-nums;
+  animation:fxCapTop calc(2.4s * var(--fxs,1)) ease calc(.35s * var(--fxs,1)) both}
+.fxcap-bottom{font-size:1rem;margin-top:18px;color:#bfe6cf;
+  animation:fxCapBottom calc(1.1s * var(--fxs,1)) ease calc(2s * var(--fxs,1)) both}
+@keyframes fxCapTop{0%{opacity:0;transform:translateY(-10px)}14%{opacity:1;transform:none}
+  86%{opacity:1}100%{opacity:.7}}
+@keyframes fxCapBottom{0%{opacity:0;transform:translateY(8px) scale(.92)}
+  40%{opacity:1;transform:none}100%{opacity:1}}
+.fxflash{position:absolute;inset:-40px;border-radius:50%;pointer-events:none;opacity:0;
+  background:radial-gradient(circle,rgba(255,255,255,.9),rgba(255,255,255,0) 68%);
+  animation:fxFlash calc(.7s * var(--fxs,1)) ease calc(1.7s * var(--fxs,1)) both}
+@keyframes fxFlash{0%{opacity:0;transform:scale(.4)}30%{opacity:.45}100%{opacity:0;transform:scale(1.35)}}
+
+/* --- オートクレーブ --- */
+.fx-ac-spin{width:160px;height:160px;animation:acSpin calc(2.1s * var(--fxs,1)) cubic-bezier(.3,0,.25,1) both}
+.fx-ac-spin svg{width:100%;height:100%;filter:drop-shadow(0 0 14px rgba(111,195,163,.5))}
+@keyframes acSpin{0%{transform:rotate(0) scale(.5);opacity:0}
+  12%{transform:rotate(40deg) scale(1);opacity:1}
+  70%{transform:rotate(880deg) scale(1)}
+  100%{transform:rotate(1080deg) scale(1)}}
+.fx-steam{position:absolute;inset:0;pointer-events:none}
+.fx-steam span{position:absolute;left:50%;top:16px;width:24px;height:24px;border-radius:50%;
+  background:rgba(242,253,247,.92);filter:blur(4px);opacity:0;
+  animation:acSteam calc(1.15s * var(--fxs,1)) ease-out calc((1.75s + var(--d)) * var(--fxs,1)) both}
+@keyframes acSteam{0%{opacity:0;transform:translate(calc(var(--x) * .25),18px) scale(.35)}
+  22%{opacity:.95}
+  100%{opacity:0;transform:translate(var(--x),-126px) scale(2.2)}}
+
+/* --- 遺伝子組換え --- */
+.fx-helix{width:160px;height:160px;perspective:420px}
+.fx-helix svg{width:100%;height:100%;filter:drop-shadow(0 0 12px rgba(95,196,154,.45));
+  animation:gmSpin calc(2.6s * var(--fxs,1)) linear both}
+@keyframes gmSpin{0%{transform:rotateY(0) scale(.55);opacity:0}
+  10%{transform:rotateY(60deg) scale(1);opacity:1}100%{transform:rotateY(620deg) scale(1)}}
+.fx-rung{animation:gmRung calc(.5s * var(--fxs,1)) ease calc((1.95s + var(--d)) * var(--fxs,1)) both}
+.fx-helix .fx-rung{stroke:#a8e6c6;opacity:.85}
+@keyframes gmRung{0%{stroke:#a8e6c6;opacity:.85}50%{stroke:#f2ffe2;opacity:1;stroke-width:5}
+  100%{stroke:#cdf5db;opacity:1}}
+.fx-gene{position:absolute;left:50%;top:50%;width:30px;height:9px;border-radius:5px;margin:-5px 0 0 -15px;
+  background:linear-gradient(90deg,#ffe98a,#b6ff9a);box-shadow:0 0 16px rgba(220,255,160,.9);opacity:0;
+  animation:gmGene calc(1.1s * var(--fxs,1)) cubic-bezier(.4,0,.2,1) calc(1.1s * var(--fxs,1)) both}
+@keyframes gmGene{0%{opacity:0;transform:translateX(-190px) scale(.7)}
+  25%{opacity:1}72%{opacity:1;transform:translateX(0) scale(1)}
+  100%{opacity:0;transform:translateX(0) scale(2.4)}}
+.fxflash-gm{background:radial-gradient(circle,rgba(205,255,170,.85),rgba(205,255,170,0) 68%);
+  animation-delay:calc(2.05s * var(--fxs,1))}
+
+/* --- 過敏感反応（HR） --- */
+.fx-cell{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;
+  background:rgba(150,205,170,.35);border:2px solid rgba(180,225,195,.6);
+  animation:hrCell calc(2.5s * var(--fxs,1)) ease calc(var(--d) * var(--fxs,1)) both}
+.fx-cell.core{width:46px;height:46px;margin:-23px 0 0 -23px}
+@keyframes hrCell{
+  0%{background:rgba(150,205,170,.35);border-color:rgba(180,225,195,.6);transform:scale(1)}
+  18%{background:rgba(226,86,86,.9);border-color:#ff9c9c;box-shadow:0 0 18px rgba(255,120,120,.8);transform:scale(1.2)}
+  46%{background:rgba(226,86,86,.9);transform:scale(1.1)}
+  74%{background:rgba(42,26,26,.95);border-color:#5a3030;box-shadow:none;transform:scale(.72)}
+  100%{background:rgba(28,20,20,.9);border-color:#44292a;transform:scale(.6);opacity:.75}}
+.fx-seal{position:absolute;inset:22px;border-radius:50%;border:3px dashed rgba(255,190,190,.65);opacity:0;
+  animation:hrSeal calc(1.2s * var(--fxs,1)) ease calc(1.6s * var(--fxs,1)) both}
+@keyframes hrSeal{0%{opacity:0;transform:scale(1.4) rotate(0)}
+  40%{opacity:.9}100%{opacity:.35;transform:scale(1) rotate(60deg)}}
+
+/* --- 土壌消毒 --- */
+.fx-soil{width:210px}
+.fx-thermo{position:absolute;left:4px;top:14px;width:22px;height:150px;border-radius:11px;
+  background:rgba(255,255,255,.14);border:2px solid rgba(235,245,238,.5);overflow:hidden;
+  display:flex;align-items:flex-end}
+.fx-merc{display:block;width:100%;height:0;border-radius:0 0 9px 9px;
+  background:linear-gradient(0deg,#ff8a5c,#ffd34d);box-shadow:0 0 14px rgba(255,160,90,.8);
+  animation:soilTemp calc(1.9s * var(--fxs,1)) cubic-bezier(.4,0,.3,1) calc(.2s * var(--fxs,1)) both}
+@keyframes soilTemp{0%{height:8%}100%{height:92%}}
+.fx-ground{position:absolute;left:40px;top:14px;width:150px;height:150px;border-radius:12px;overflow:hidden;
+  background:linear-gradient(180deg,#5a4530,#3a2c1e);border:2px solid rgba(120,95,65,.7)}
+.fx-layer{position:absolute;inset:0;opacity:.55;background:
+  repeating-linear-gradient(180deg,rgba(0,0,0,.18) 0 3px,rgba(255,255,255,.05) 3px 7px,transparent 7px 26px)}
+.fx-heat{position:absolute;inset:0;opacity:0;
+  background:linear-gradient(0deg,rgba(255,150,70,.65),rgba(255,210,110,.15));
+  animation:soilHeat calc(2.3s * var(--fxs,1)) ease calc(.35s * var(--fxs,1)) both}
+@keyframes soilHeat{0%{opacity:0}60%{opacity:.95}100%{opacity:.7}}
+.fx-germ{position:absolute;width:13px;height:13px;border-radius:50%;
+  background:#d98b92;box-shadow:0 0 8px rgba(217,139,146,.7);
+  animation:soilGerm calc(.75s * var(--fxs,1)) ease calc(var(--d) * var(--fxs,1)) both}
+@keyframes soilGerm{0%{opacity:1;transform:scale(1)}
+  55%{opacity:.8;transform:scale(1.35)}100%{opacity:0;transform:scale(.2)}}
