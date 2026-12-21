@@ -268,8 +268,8 @@
 
   function renderAll() {
     relabelPlayers();
-    // 下のタブはHTMLに直接書いてあるので、ここで書き換える
-    Array.prototype.forEach.call($("nav").querySelectorAll("b[data-ja]"), function (b) {
+    // HTMLに直接書いてある文字（下のタブ、更新バー、タップ送りなど）をまとめて訳す
+    Array.prototype.forEach.call(document.querySelectorAll("[data-ja]"), function (b) {
       b.textContent = T(b.dataset.ja);
     });
     if (UI.game && UI.screen === "battle") renderBattle();
@@ -827,7 +827,7 @@
     var bar = $("banner");
     if (!bar) { if (cb) cb(); return; }
     bar.className = "banner " + (kind || "");
-    bar.innerHTML = esc(text);
+    bar.innerHTML = esc(T(text));   // el() を通らないのでここで訳す
     // いったん消してから入れ直すことで、同じ文でも必ず動かす
     bar.classList.remove("in");
     void bar.offsetWidth;
@@ -875,7 +875,7 @@
   /* ---------- 実況エリア（中段）に1行流す ---------- */
   function announce(text, kind) {
     UI.feed = UI.feed || [];
-    UI.feed.push({ text: text, kind: kind || "" });
+    UI.feed.push({ text: T(text), kind: kind || "" });
     if (UI.feed.length > 12) UI.feed.shift();
     renderFeed();
   }
@@ -1359,7 +1359,7 @@
     if (on && !f.shown) { f.shown = true; anim = true; }
     var dir = on ? (f.delta > 0 ? " up" : " down") : "";
     var badge = on ? "<i class='delta" + dir + "'>" + (f.delta > 0 ? "+" : "−") + Math.abs(f.delta) + "</i>" : "";
-    return "<span class='" + (cls || "") + (on ? " fx-num" + dir : "") + (anim ? " anim" : "") + "'>" + label +
+    return "<span class='" + (cls || "") + (on ? " fx-num" + dir : "") + (anim ? " anim" : "") + "'>" + T(label) +
       " <b>" + value + "</b>" + badge + "</span>";
   }
 

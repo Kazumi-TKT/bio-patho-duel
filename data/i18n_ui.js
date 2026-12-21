@@ -568,3 +568,35 @@ Object.assign(window.I18N.en.ui, {
   "細菌": "bacterium", "グラム陰性": "Gram-negative", "糸状菌": "fungus",
   "卵菌": "oomycete", "原生生物": "protist"
 });
+
+/* ---------- el() を通らない表示（バナー・数値の見出しなど） ---------- */
+Object.assign(window.I18N.en.ui, {
+  "防御": "Defense",
+  "QS上昇！": "QS rising!"
+});
+
+/* ---------- HTMLに直接書いてある文字・バッジ ---------- */
+Object.assign(window.I18N.en.ui, {
+  "🔄 新しいバージョンがあります": "🔄 A new version is available",
+  "タップで更新": "Tap to update",
+  "▶ タップで進む": "▶ Tap to continue",
+  "多犯性": "wide host range"
+});
+
+/* ---------- 特別演出のテロップ（js/fx.js） ---------- */
+Object.assign(window.I18N.en.ui, {
+  "高圧蒸気滅菌 ― 完了": "Steam sterilisation - complete",
+  "抵抗性遺伝子を導入": "Introducing a resistance gene",
+  "R遺伝子が組み込まれた": "The R gene is in place",
+  "過敏感反応": "Hypersensitive response",
+  "感染部位の細胞死で封じ込める": "Cell death at the infection site seals it in",
+  "地温を上げて消毒する": "Raising the soil temperature",
+  "土の中の病原体が減った": "Fewer pathogens left in the soil"
+});
+
+/* ---------- 対戦ログの追加分 ---------- */
+Object.assign(window.I18N.en.ui, {
+  "{p} → {c}": "{p} → {c}",
+  "{n} → {p} HP −{d}": "{n} → {p} HP -{d}",
+  "{n} → {p} HP −{d}（{note}）": "{n} → {p} HP -{d} ({note})"
+});

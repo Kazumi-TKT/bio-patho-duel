@@ -252,7 +252,7 @@
     if (idx < 0) return false;
     p.hand.splice(idx, 1);
     p.cost -= card.cost;
-    this.addLog(p.tag + " → " + card.name.split("（")[0]);
+    this.addLog(L("{p} → {c}", { p: p.tag, c: shortN(card.name) }));
 
     var isMicrobe = (card.type === "disease_agent" || card.type === "symbiont");
 
@@ -411,8 +411,8 @@
 
     return { value: Math.max(0, Math.floor(p)), pti: pti, ptiUid: ptiUid, trait: trait, weak: weak, sterile: sterile,
              qsBonus: qsBonus,
-             weakLabel: d.plant.vulnerable ? d.plant.vulnerable.label : "",
-             traitLabel: d.plant.reduce ? d.plant.reduce.label : "", nonHost: nonHost, weather: wm };
+             weakLabel: d.plant.vulnerable ? L(d.plant.vulnerable.label) : "",
+             traitLabel: d.plant.reduce ? L(d.plant.reduce.label) : "", nonHost: nonHost, weather: wm };
   };
 
   /* ---------- 影響が0以下／定着できなかったユニットを取り除く ----------
@@ -484,7 +484,7 @@
       if (r.sterile) note.push(L("生物的空白+1"));
       if (r.qsBonus) note.push(L("QSで+{n}", { n: r.qsBonus }));
       if (cut > 0) note.push(L("防御レベルで −{n}", { n: cut }));
-      var nm = unit.card.name.split("（")[0];
+      var nm = shortN(unit.card.name);
       steps.push({
         kind: dmg > 0 ? "damage" : "blocked",
         uid: unit.uid,          // 攻撃の動きをつけるユニット
@@ -494,7 +494,7 @@
         text: dmg > 0
           ? L("{n}の影響！　{p} HP −{d}", { n: nm, p: op.tag, d: dmg })
           : L("{n}の影響を抑えた", { n: nm }),
-        note: note.join("／"),
+        note: note.join(L("／")),
         pti: r.pti,             // PTIで半減したか
         ptiUid: r.ptiUid,       // PTIを起こした受容体カード
         trait: r.trait,         // 植物の特性で弱まったか
@@ -503,7 +503,9 @@
           if (dmg > 0) { op.hp -= dmg; unit.idle = 0; }
           else { unit.idle = (unit.idle || 0) + 1; }
           self.addLog(dmg > 0
-            ? nm + " → " + op.tag + " HP −" + dmg + (note.length ? "（" + note.join("／") + "）" : "")
+            ? (note.length
+                ? L("{n} → {p} HP −{d}（{note}）", { n: nm, p: op.tag, d: dmg, note: note.join(L("／")) })
+                : L("{n} → {p} HP −{d}", { n: nm, p: op.tag, d: dmg }))
             : L("{n} の影響を抑えた（{note}）", { n: nm, note: note.join(L("／")) }));
           if (r.pti) { self.onEffect("PTI"); self.flagGimmick("PTI"); }
           self.checkWin();

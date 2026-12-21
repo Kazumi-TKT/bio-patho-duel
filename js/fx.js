@@ -19,6 +19,10 @@
 (function () {
   "use strict";
   var CardFX = {};
+  // テロップは el() を通らないので、ここで訳す（辞書に無ければ日本語のまま）
+  function T(s) { return window.Lang ? window.Lang.t(s) : s; }
+
+
 
   /* ---------- 1. オートクレーブ（スーパーレア） ----------
    * 高圧蒸気滅菌。マークが現れ、121℃・20分の表示とともに回転し、
@@ -44,7 +48,7 @@
       '  </div>' +
       '  <div class="fxflash"></div>' +
       '</div>' +
-      '<div class="fxcap fxcap-bottom">高圧蒸気滅菌 ― 完了</div>';
+      '<div class="fxcap fxcap-bottom">' + T("高圧蒸気滅菌 ― 完了") + '</div>';
   }
 
   /* ---------- 2. 遺伝子組換え（スーパーレア） ----------
@@ -69,7 +73,7 @@
         '" y2="' + y.toFixed(1) + '" stroke="#8fd3b4" stroke-width="3" stroke-linecap="round" opacity=".6"/>';
     }
     return '' +
-      '<div class="fxcap fxcap-top">抵抗性遺伝子を導入</div>' +
+      '<div class="fxcap fxcap-top">' + T("抵抗性遺伝子を導入") + '</div>' +
       '<div class="fxstage fx-gm">' +
       '  <div class="fx-helix">' +
       '    <svg viewBox="0 0 120 120" aria-hidden="true">' + rungs +
@@ -80,7 +84,7 @@
       '  <div class="fx-gene"></div>' +
       '  <div class="fxflash fxflash-gm"></div>' +
       '</div>' +
-      '<div class="fxcap fxcap-bottom">R遺伝子が組み込まれた</div>';
+      '<div class="fxcap fxcap-bottom">' + T("R遺伝子が組み込まれた") + '</div>';
   }
 
   /* ---------- 3. 過敏感反応 HR（レア） ----------
@@ -101,11 +105,11 @@
         'px;top:' + pts[i][1] + 'px;--d:' + (isCore ? 0 : 0.18 + i * 0.07) + 's"></span>';
     }
     return '' +
-      '<div class="fxcap fxcap-top">過敏感反応</div>' +
+      '<div class="fxcap fxcap-top">' + T("過敏感反応") + '</div>' +
       '<div class="fxstage fx-hr">' + cells +
       '  <div class="fx-seal"></div>' +
       '</div>' +
-      '<div class="fxcap fxcap-bottom">感染部位の細胞死で封じ込める</div>';
+      '<div class="fxcap fxcap-bottom">' + T("感染部位の細胞死で封じ込める") + '</div>';
   }
 
   /* ---------- 4. 土壌消毒（レア） ----------
@@ -119,12 +123,12 @@
         'px;--d:' + (0.9 + i * 0.13) + 's"></span>';
     }
     return '' +
-      '<div class="fxcap fxcap-top">地温を上げて消毒する</div>' +
+      '<div class="fxcap fxcap-top">' + T("地温を上げて消毒する") + '</div>' +
       '<div class="fxstage fx-soil">' +
       '  <div class="fx-thermo"><i class="fx-merc"></i></div>' +
       '  <div class="fx-ground"><i class="fx-layer"></i><div class="fx-heat"></div>' + germs + '</div>' +
       '</div>' +
-      '<div class="fxcap fxcap-bottom">土の中の病原体が減った</div>';
+      '<div class="fxcap fxcap-bottom">' + T("土の中の病原体が減った") + '</div>';
   }
 
   /* ---------- 演出を持つカードの一覧 ----------

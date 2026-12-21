@@ -148,8 +148,10 @@
   CardArt.hostBadge = function (card) {
     if (!card.unit) return "";
     var h = card.unit.host || [];
-    if (h.indexOf("all") >= 0) return '<span class="hostb wide">多犯性</span>';
-    if (h.length >= 3) return '<span class="hostb wide">多犯性</span>';
+    // 宿主が多いカードは「多犯性」とだけ出す（表示なので訳す）
+    var wide = '<span class="hostb wide">' + (window.Lang ? window.Lang.t("多犯性") : "多犯性") + '</span>';
+    if (h.indexOf("all") >= 0) return wide;
+    if (h.length >= 3) return wide;
     return h.map(function (k) {
       return '<span class="hostb">' + (HOST_EMOJI[k] || "🌱") + "</span>";
     }).join("");
