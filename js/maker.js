@@ -19,53 +19,53 @@
    * ------------------------------------------------------------------ */
   var EFFECTS = [
     { key: "heal", label: "HPを回復する", fields: ["value", "to"], def: { value: 2, to: "self" },
-      text: function (e) { return (e.to === "opp" ? "相手の" : "") + "HP+" + e.value; } },
+      text: function (e) { return TF(e.to === "opp" ? "相手のHP+{v}" : "HP+{v}", { v: e.value }); } },
     { key: "hpDown", label: "HPを減らす", fields: ["value", "to"], def: { value: 2, to: "opp" },
-      text: function (e) { return (e.to === "self" ? "自分の" : "相手の") + "HP−" + e.value; } },
+      text: function (e) { return TF(e.to === "self" ? "自分のHP−{v}" : "相手のHP−{v}", { v: e.value }); } },
     { key: "defense", label: "防御レベルを上げ下げする", fields: ["value", "to"], def: { value: 1, to: "self" },
-      text: function (e) { return (e.to === "opp" ? "相手の" : "") + "防御レベル" + sign(e.value); } },
+      text: function (e) { return TF(e.to === "opp" ? "相手の防御レベル{v}" : "防御レベル{v}", { v: sign(e.value) }); } },
     { key: "qs", label: "QSを上げ下げする", fields: ["value", "to"], def: { value: 2, to: "self" },
-      text: function (e) { return (e.to === "opp" ? "相手の" : "") + "QS" + sign(e.value); } },
+      text: function (e) { return TF(e.to === "opp" ? "相手のQS{v}" : "QS{v}", { v: sign(e.value) }); } },
     { key: "cost", label: "このターンのコストを増やす", fields: ["value"], def: { value: 1 },
-      text: function (e) { return "このターンのコスト" + sign(e.value); } },
+      text: function (e) { return TF("このターンのコスト{v}", { v: sign(e.value) }); } },
     { key: "draw", label: "カードを引く", fields: ["value"], def: { value: 1 },
-      text: function (e) { return "カードを" + e.value + "枚引く"; } },
+      text: function (e) { return TF("カードを{v}枚引く", { v: e.value }); } },
     { key: "weakenUnits", label: "自分の病害ユニットの影響を減らす", fields: ["value", "filter"], def: { value: 2, filter: {} },
-      text: function (e) { return "自分の病害スロットの" + filterText(e.filter) + "ユニットの影響−" + e.value; } },
+      text: function (e) { return TF("自分の病害スロットの{f}ユニットの影響−{v}", { f: filterText(e.filter), v: e.value }); } },
     { key: "unitPower", label: "対象ユニットの影響を上げ下げする", fields: ["value"], def: { value: 1, unit: "target" },
-      text: function (e) { return "対象ユニットの影響" + sign(e.value); } },
+      text: function (e) { return TF("対象ユニットの影響{v}", { v: sign(e.value) }); } },
     { key: "removeUnit", label: "自分の病害ユニットを1体取り除く", fields: [], def: {},
-      text: function () { return "自分の病害スロットのユニット1体を取り除く"; } },
+      text: function () { return T("自分の病害スロットのユニット1体を取り除く"); } },
     { key: "setWeather", label: "天候を変える", fields: [], def: {},
-      text: function () { return "天候を選んで変える（2ターン続く）"; } },
+      text: function () { return T("天候を選んで変える（2ターン続く）"); } },
     { key: "hormone", label: "SA／JAの状態にする", fields: ["hormone"], def: { value: "SA" },
-      text: function (e) { return e.value + "の状態になる"; } },
+      text: function (e) { return TF("{v}の状態になる", { v: e.value }); } },
     { key: "disablePRR", label: "相手のPRR受容体を止める", fields: ["turns"], def: { turns: 2, to: "opp" },
-      text: function (e) { return "相手のPRR受容体を" + e.turns + "手番のあいだ無効にする"; } },
+      text: function (e) { return TF("相手のPRR受容体を{n}手番のあいだ無効にする", { n: e.turns }); } },
     { key: "resistNext", label: "次の微生物カードを打ち消されなくする", fields: [], def: {},
-      text: function () { return "次に出す微生物カードは抗菌作用で打ち消されない"; } }
+      text: function () { return T("次に出す微生物カードは抗菌作用で打ち消されない"); } }
   ];
 
   /* ---------- 相乗条件パーツの一覧 ---------- */
   var CONDS = [
     { key: "ownField", label: "自陣に指定のカードがある", fields: ["cardId"], def: { id: "SYM-001" },
-      text: function (c) { return "自陣に「" + nameOf(c.id) + "」がある"; } },
+      text: function (c) { return TF("自陣に「{c}」がある", { c: nameOf(c.id) }); } },
     { key: "oppField", label: "相手の自陣に指定のカードがある", fields: ["cardId"], def: { id: "DEF-001" },
-      text: function (c) { return "相手の自陣に「" + nameOf(c.id) + "」がある"; } },
+      text: function (c) { return TF("相手の自陣に「{c}」がある", { c: nameOf(c.id) }); } },
     { key: "ownDiscard", label: "自分の捨て札に指定のカードがある", fields: ["cardId"], def: { id: "MET-001" },
-      text: function (c) { return "自分の捨て札に「" + nameOf(c.id) + "」がある"; } },
+      text: function (c) { return TF("自分の捨て札に「{c}」がある", { c: nameOf(c.id) }); } },
     { key: "ownPlant", label: "自分の植物が指定の種類", fields: ["plant"], def: { value: "tomato" },
-      text: function (c) { return "自分の植物が" + plantName(c.value); } },
+      text: function (c) { return TF("自分の植物が{p}", { p: plantName(c.value) }); } },
     { key: "oppPlant", label: "相手の植物が指定の種類", fields: ["plant"], def: { value: "rice" },
-      text: function (c) { return "相手の植物が" + plantName(c.value); } },
+      text: function (c) { return TF("相手の植物が{p}", { p: plantName(c.value) }); } },
     { key: "weather", label: "天候が指定のもの", fields: ["weather"], def: { values: ["rain"] },
-      text: function (c) { return "天候が" + c.values.map(weatherName).join("・"); } },
+      text: function (c) { return TF("天候が{w}", { w: c.values.map(weatherName).join(T("・")) }); } },
     { key: "qs", label: "QSが一定以上", fields: ["who", "min"], def: { who: "self", min: 6 },
-      text: function (c) { return (c.who === "opp" ? "相手" : "自分") + "のQSが" + c.min + "以上"; } },
+      text: function (c) { return TF(c.who === "opp" ? "相手のQSが{n}以上" : "自分のQSが{n}以上", { n: c.min }); } },
     { key: "selfDiseaseHas", label: "自分の病害スロットに指定のタグのユニットがいる", fields: ["tag"], def: { tags: ["グラム陰性"] },
-      text: function (c) { return "自分の病害スロットに" + c.tags.join("・") + "のユニットがいる"; } },
+      text: function (c) { return TF("自分の病害スロットに{t}のユニットがいる", { t: c.tags.map(window.Lang.tag).join(T("・")) }); } },
     { key: "oppHasRgene", label: "相手の自陣にR遺伝子がある", fields: [], def: {},
-      text: function () { return "相手の自陣にR遺伝子がある"; } }
+      text: function () { return T("相手の自陣にR遺伝子がある"); } }
   ];
 
   var TYPES = [
@@ -93,10 +93,10 @@
   }
   function filterText(f) {
     if (!f) return "";
-    if (f.tags && f.tags.length) return f.tags.join("・") + "の";
+    if (f.tags && f.tags.length) return TF("{t}の", { t: f.tags.map(window.Lang.tag).join(T("・")) });
     if (f.lifestyle && f.lifestyle.length) {
       var m = { biotroph: "活物寄生性", hemibiotroph: "半活物寄生性", necrotroph: "殺生性" };
-      return f.lifestyle.map(function (x) { return m[x]; }).join("・") + "の";
+      return TF("{t}の", { t: f.lifestyle.map(function (x) { return T(m[x]); }).join(T("・")) });
     }
     return "";
   }
@@ -130,32 +130,33 @@
       return d ? d.text(e) : "";
     }).filter(Boolean);
     var head = "";
-    if (card.zone === "field") head = "自陣に置く。";
-    else if (card.zone === "disease") head = "相手の病害スロットに入る。影響" + (card.unit ? card.unit.power : 0) + "。";
-    else if (card.zone === "trap") head = "トラップ枠に伏せ、相手が次に微生物カードを出したとき打ち消す。";
-    var basic = head + parts.join("、") + (parts.length ? "。" : "") +
-      (ends.length ? "自陣にある間、自分のエンドごとに" + ends.join("、") + "。" : "");
+    if (card.zone === "field") head = T("自陣に置く。");
+    else if (card.zone === "disease") head = TF("相手の病害スロットに入る。影響{n}。", { n: card.unit ? card.unit.power : 0 });
+    else if (card.zone === "trap") head = T("トラップ枠に伏せ、相手が次に微生物カードを出したとき打ち消す。");
+    var basic = head + parts.join(T("、")) + (parts.length ? T("。") : "") +
+      (ends.length ? TF("自陣にある間、自分のエンドごとに{e}。", { e: ends.join(T("、")) }) : "");
 
     var syn = (card.synergy || []).map(function (s) {
       var cond = (s.when || []).map(function (c) {
         var d = defOf(CONDS, c.if);
         return d ? d.text(c) : "";
-      }).filter(Boolean).join("かつ");
+      }).filter(Boolean).join(T("かつ"));
       var eff;
-      if (s.mode === "multiply") eff = "効果の数値が" + (s.factor >= 1 ? s.factor + "倍" : "半分");
+      if (s.mode === "multiply") eff = s.factor >= 1 ? TF("効果の数値が{n}倍", { n: s.factor }) : T("効果の数値が半分");
       else eff = (s.effects || []).map(function (e) {
         var d = defOf(EFFECTS, e.op);
         return d ? d.text(e) : "";
-      }).filter(Boolean).join("、");
-      return cond ? (cond + "なら、" + eff + "。") : "";
+      }).filter(Boolean).join(T("、"));
+      return cond ? TF("{c}なら、{e}。", { c: cond, e: eff }) : "";
     }).filter(Boolean).join(" ");
 
-    return { basic: basic || "（効果なし）", synergy: syn || "（相乗効果なし）" };
+    return { basic: basic || T("（効果なし）"), synergy: syn || T("（相乗効果なし）") };
   }
   Maker.autoText = autoText;
 
   /* ---------- 画面 ---------- */
-  function el(t, c, h) { var e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; }
+  // 表示の直前に訳す（辞書に無ければ日本語のまま）
+  function el(t, c, h) { var e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = window.Lang ? window.Lang.t(h) : h; return e; }
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
@@ -187,7 +188,7 @@
     s.className = "mkinput";
     options.forEach(function (o) {
       var op = document.createElement("option");
-      op.value = o[0]; op.textContent = o[1];
+      op.value = o[0]; op.textContent = T(o[1]);   // 選択肢も訳す
       if (o[0] === value) op.selected = true;
       s.appendChild(op);
     });
@@ -402,10 +403,10 @@
       window.ImageDB.processFile(f).then(function (r) {
         S.image = r.dataUrl;
         S.pendingImage = true;
-        note.textContent = "取り込みました（約" + Math.round(r.bytes / 1024) + "KB・品質" + r.quality + "）";
+        note.textContent = TF("取り込みました（約{kb}KB・品質{q}）", { kb: Math.round(r.bytes / 1024), q: r.quality });
         updatePreview();
       }).catch(function (e) {
-        note.textContent = "取り込めませんでした：" + e.message;
+        note.textContent = T("取り込めませんでした：") + e.message;
       });
     });
     root.appendChild(fileIn);
@@ -421,7 +422,7 @@
     // ===== 保存など =====
     root.appendChild(el("div", "hr"));
     var errs = validate(S);
-    var warn = el("div", "warn-txt", errs.length ? "⚠️ " + esc(errs[0]) : "");
+    var warn = el("div", "warn-txt", errs.length ? "⚠️ " + esc(T(errs[0])) : "");
     warn.id = "mkwarn";
     warn.style.display = errs.length ? "block" : "none";
     root.appendChild(warn);
@@ -439,7 +440,7 @@
         window.ImageDB.del(card.id);
       }
       window.Save.saveCustomCard(card);
-      alert("「" + card.name + "」を保存しました。図鑑とデッキ編集で使えます。");
+      alert(TF("「{n}」を保存しました。図鑑とデッキ編集で使えます。", { n: card.name }));
       S = null;
       Maker.render();
     });
@@ -451,7 +452,7 @@
 
     // ===== 作ったカードの一覧 =====
     var list = window.Save.data.customCards || [];
-    root.appendChild(el("h2", "", "作ったカード（" + list.length + "枚）"));
+    root.appendChild(el("h2", "", TF("作ったカード（{n}枚）", { n: list.length })));
     if (!list.length) root.appendChild(el("p", "dim", "まだありません。"));
     list.forEach(function (c) {
       var row = el("div", "deckrow");
@@ -464,7 +465,7 @@
       row.appendChild(mini);
       var info = el("div", "dkinfo");
       info.appendChild(el("div", "dknm", esc(c.name)));
-      info.appendChild(el("div", "dim", c.id + "／コスト" + c.cost));
+      info.appendChild(el("div", "dim", c.id + TF("／コスト{n}", { n: c.cost })));
       row.appendChild(info);
       var ctl = el("div", "dkctl");
       var ed = el("button", "btn sub small", "編集");
@@ -476,7 +477,7 @@
       ctl.appendChild(ed);
       var dl = el("button", "btn sub small", "削除");
       dl.addEventListener("click", function () {
-        if (confirm("「" + c.name + "」を削除しますか？")) { window.Save.removeCustomCard(c.id); Maker.render(); }
+        if (confirm(TF("「{n}」を削除しますか？", { n: c.name }))) { window.Save.removeCustomCard(c.id); Maker.render(); }
       });
       ctl.appendChild(dl);
       row.appendChild(ctl);
@@ -506,10 +507,10 @@
         var arr = JSON.parse(ta.value);
         if (!Array.isArray(arr)) throw new Error("配列ではありません");
         arr.forEach(function (c) { if (c && c.id && c.name) window.Save.saveCustomCard(c); });
-        alert(arr.length + "枚を読み込みました。");
+        alert(TF("{n}枚を読み込みました。", { n: arr.length }));
         Maker.render();
       } catch (e) {
-        alert("読み込めませんでした：" + e.message + "\n（書き出しの「JSONで書き出す」で作った文章を貼り付けてください）");
+        alert(T("読み込めませんでした：") + e.message + "\n" + T("（書き出しの「JSONで書き出す」で作った文章を貼り付けてください）"));
       }
     });
     var exj = el("button", "btn sub", "📤 JSONで書き出す（読み込み用）");
@@ -538,7 +539,7 @@
       }
       if (wn) {
         wn.style.display = es.length ? "block" : "none";
-        wn.innerHTML = es.length ? "⚠️ " + esc(es[0]) : "";
+        wn.innerHTML = es.length ? "⚠️ " + esc(T(es[0])) : "";
       }
       var p = root.querySelector(".mkpreview");
       if (!p) return;

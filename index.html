@@ -12,9 +12,9 @@
      CSS・JSの読み込みと（フェーズ3以降の）Service Worker のキャッシュ名に使います。
      カードデータを修正したら、必ずこの番号を上げてください。
      ===================================================================== -->
-<script>window.APP_VERSION = "1.10.0";</script>
+<script>window.APP_VERSION = "1.11.0";</script>
 
-<link rel="stylesheet" href="css/style.css?v=1.10.0">
+<link rel="stylesheet" href="css/style.css?v=1.11.0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="images/icons/icon-192.png">
 <link rel="apple-touch-icon" href="images/icons/icon-192.png">
@@ -37,11 +37,11 @@
   <div id="maker" class="screen"></div>
 
   <nav id="nav">
-    <button data-screen="home" class="on"><i>🏠</i>ホーム</button>
-    <button data-screen="deck"><i>🎴</i>デッキ</button>
-    <button data-screen="shop"><i>🛒</i>ショップ</button>
-    <button data-screen="codex"><i>📚</i>図鑑</button>
-    <button data-screen="settings"><i>⚙️</i>設定</button>
+    <button data-screen="home" class="on"><i>🏠</i><b data-ja="ホーム">ホーム</b></button>
+    <button data-screen="deck"><i>🎴</i><b data-ja="デッキ">デッキ</b></button>
+    <button data-screen="shop"><i>🛒</i><b data-ja="ショップ">ショップ</b></button>
+    <button data-screen="codex"><i>📚</i><b data-ja="図鑑">図鑑</b></button>
+    <button data-screen="settings"><i>⚙️</i><b data-ja="設定">設定</b></button>
   </nav>
 </div>
 
@@ -56,21 +56,24 @@
 <div id="tapnext"><span>▶ タップで進む</span></div>
 
 <!-- データ（カードの修正・追加は data/cards.js だけで完結します） -->
-<script src="data/cards.js?v=1.10.0"></script>
-<script src="data/plants.js?v=1.10.0"></script>
-<script src="data/weather.js?v=1.10.0"></script>
-<script src="data/npcs.js?v=1.10.0"></script>
+<script src="data/cards.js?v=1.11.0"></script>
+<script src="data/plants.js?v=1.11.0"></script>
+<script src="data/weather.js?v=1.11.0"></script>
+<script src="data/npcs.js?v=1.11.0"></script>
 <!-- プログラム -->
-<script src="js/effects.js?v=1.10.0"></script>
-<script src="js/engine.js?v=1.10.0"></script>
-<script src="js/cpu.js?v=1.10.0"></script>
-<script src="js/storage.js?v=1.10.0"></script>
-<script src="js/online.js?v=1.10.0"></script>
-<script src="js/art.js?v=1.10.0"></script>
-<script src="js/fx.js?v=1.10.0"></script>
-<script src="js/imagedb.js?v=1.10.0"></script>
-<script src="js/maker.js?v=1.10.0"></script>
-<script src="js/ui.js?v=1.10.0"></script>
+<script src="js/effects.js?v=1.11.0"></script>
+<script src="js/engine.js?v=1.11.0"></script>
+<script src="js/cpu.js?v=1.11.0"></script>
+<script src="js/storage.js?v=1.11.0"></script>
+<script src="js/online.js?v=1.11.0"></script>
+<script src="data/i18n_ui.js?v=1.11.0"></script>
+<script src="data/i18n_cards.js?v=1.11.0"></script>
+<script src="js/lang.js?v=1.11.0"></script>
+<script src="js/art.js?v=1.11.0"></script>
+<script src="js/fx.js?v=1.11.0"></script>
+<script src="js/imagedb.js?v=1.11.0"></script>
+<script src="js/maker.js?v=1.11.0"></script>
+<script src="js/ui.js?v=1.11.0"></script>
 
 <!-- =====================================================================
      Service Worker（オフライン対応と更新の反映）

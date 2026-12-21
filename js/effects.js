@@ -7,6 +7,15 @@
 (function () {
   "use strict";
 
+  /* ログ文は、英語に切り替えられるように形を辞書のキーにして差し込む */
+  function L(s, v) {
+    if (typeof window !== "undefined" && window.TF) return window.TF(s, v || {});
+    var out = s;
+    for (var k in (v || {})) out = out.split("{" + k + "}").join(v[k]);
+    return out;
+  }
+  function shortN(n) { return String(n).split("（")[0].split(" (")[0].trim(); }
+
   var Effects = {};
 
   /* ---------- 小さな道具 ---------- */
@@ -145,7 +154,7 @@
           G.players.forEach(function (pl) {
             if (pl.plant.key === "grape") {
               pl.hp -= e.value;
-              log(pl.tag + " ブドウに根頭がんしゅ病　HP −" + e.value);
+              log(L("{p} ブドウに根頭がんしゅ病　HP −{n}", { p: pl.tag, n: e.value }));
             }
           });
         } else {
@@ -160,7 +169,7 @@
         var t3 = e.to === "opp" ? op : me;
         var b3 = t3.defense;
         t3.defense = Math.max(0, Math.min(5, t3.defense + e.value));
-        if (t3.defense !== b3) log(t3.tag + " 防御 " + b3 + "→" + t3.defense);
+        if (t3.defense !== b3) log(L("{p} 防御 {a}→{b}", { p: t3.tag, a: b3, b: t3.defense }));
         break;
       }
 
@@ -174,7 +183,7 @@
 
       case "cost":
         me.cost = Math.max(0, me.cost + e.value);
-        log("コスト " + (e.value > 0 ? "+" : "") + e.value);
+        log(L("コスト {n}", { n: (e.value > 0 ? "+" : "") + e.value }));
         break;
 
       case "draw":
@@ -186,7 +195,7 @@
         me.disease.forEach(function (u) {
           if (matchUnit(u, e.filter)) { u.bonus -= e.value; n++; }
         });
-        if (n > 0) log("病害 " + n + "体の影響 −" + e.value);
+        if (n > 0) log(L("病害 {n}体の影響 −{v}", { n: n, v: e.value }));
         break;
       }
 
@@ -194,7 +203,7 @@
         var u2 = e.unit === "placed" ? ctx.placedUnit : ctx.targetUnit;
         if (u2) {
           u2.bonus += e.value;
-          log(u2.card.name.split("（")[0] + " 影響 " + (e.value > 0 ? "+" : "") + e.value);
+          log(L("{c} 影響 {v}", { c: shortN(u2.card.name), v: (e.value > 0 ? "+" : "") + e.value }));
         }
         break;
       }
@@ -202,7 +211,7 @@
       case "removeOwnField": {
         for (var k = me.field.length - 1; k >= 0; k--) {
           if (e.ids.indexOf(me.field[k].card.id) >= 0) {
-            log(me.field[k].card.name.split("（")[0] + " は捕食された");
+            log(L("{c} は捕食された", { c: shortN(me.field[k].card.name) }));
             me.discard.push(me.field[k].card);
             G.removed.push({ cardId: me.field[k].card.id, emoji: me.field[k].card.emoji,
                              defIdx: ctx.me, index: k, zone: "field" });
@@ -216,7 +225,7 @@
         var u3 = ctx.targetUnit;
         if (u3) {
           u3.effector = { id: e.id, mutated: false };
-          log("エフェクター " + e.id + " を注入");
+          log(L("エフェクター {e} を注入", { e: e.id }));
           G.checkETI(ctx.opp);
         }
         break;
@@ -228,7 +237,7 @@
           if (!u4.effector) u4.effector = { id: "variant", mutated: true };
           else u4.effector.mutated = true;
           u4.etiDone = true;
-          log("エフェクターが変異（R遺伝子に認識されない）");
+          log(L("エフェクターが変異（R遺伝子に認識されない）"));
         }
         break;
       }
@@ -236,19 +245,19 @@
       case "disablePRR": {
         var t5 = e.to === "opp" ? op : me;
         t5.prrDisabled = Math.max(t5.prrDisabled, e.turns);
-        log(t5.tag + " PRR停止（" + e.turns + "手番）");
+        log(L("{p} PRR停止（{n}手番）", { p: t5.tag, n: e.turns }));
         break;
       }
 
       case "hormone":
         me.hormone = e.value;
         me.hormoneTurns = 2;
-        log(me.tag + " " + e.value + " が優勢");
+        log(L("{p} {v} が優勢", { p: me.tag, v: e.value }));
         break;
 
       case "status":
-        if (e.key === "nitrogen") { me.nitrogen = 2; log(me.tag + " 窒素過多"); }
-        if (e.key === "sterilized") { me.sterilized = 2; log(me.tag + " 土が生物的空白になった"); }
+        if (e.key === "nitrogen") { me.nitrogen = 2; log(L("{p} 窒素過多", { p: me.tag })); }
+        if (e.key === "sterilized") { me.sterilized = 2; log(L("{p} 土が生物的空白になった", { p: me.tag })); }
         break;
 
       case "hr": {
@@ -256,10 +265,10 @@
         if (!tu) break;
         if (tu.card.unit.lifestyle === "necrotroph") {
           tu.bonus += 1;
-          log("逆効果！ 殺生性には通じない（影響 +1）");
+          log(L("逆効果！ 殺生性には通じない（影響 +1）"));
           G.effect("HR 逆効果");
         } else {
-          log("過敏感反応！ " + tu.card.name.split("（")[0] + " を封じ込めた");
+          log(L("過敏感反応！ {c} を封じ込めた", { c: shortN(tu.card.name) }));
           G.removeUnit(ctx.me, tu);
           G.effect("過敏感反応（HR）");
           G.flagGimmick("HR");
@@ -267,7 +276,7 @@
         me.hp -= e.selfDamage;
         me.lockedSlots = Math.min(2, me.lockedSlots + 1);
         me.lockTurns = e.lockTurns * 2;
-        log(me.tag + " HP −" + e.selfDamage + "、自陣1枠が使用不可");
+        log(L("{p} HP −{n}、自陣1枠が使用不可", { p: me.tag, n: e.selfDamage }));
         break;
       }
 
@@ -279,7 +288,7 @@
           G.removeUnit(ctx.me, me.disease[si]);
           n2++;
         }
-        log(n2 > 0 ? "土壌消毒：土壌伝染性のユニット " + n2 + "体を取り除いた" : "土壌伝染性のユニットはいなかった");
+        log(n2 > 0 ? L("土壌消毒：土壌伝染性のユニット {n}体を取り除いた", { n: n2 }) : L("土壌伝染性のユニットはいなかった"));
         break;
       }
 
@@ -290,7 +299,7 @@
           G.removed.push({ cardId: lost.id, emoji: lost.emoji, defIdx: ctx.me, index: 0, zone: "field" });
           me.discard.push(lost);
           me.field.splice(0, 1);
-          log("有用微生物も巻き添えに：" + lost.name.split("（")[0] + " を失った");
+          log(L("有用微生物も巻き添えに：{c} を失った", { c: shortN(lost.name) }));
         }
         break;
       }
@@ -304,7 +313,7 @@
             G.removed.push({ cardId: tf.card.id, emoji: tf.card.emoji, defIdx: ctx.me, index: k2, zone: "field" });
             me.discard.push(tf.card);
             me.field.splice(k2, 1);
-            log(tf.card.name.split("（")[0] + " を植え替えで取り除いた");
+            log(L("{c} を植え替えで取り除いた", { c: shortN(tf.card.name) }));
           }
         }
         break;
@@ -314,7 +323,7 @@
         // 自分の病害スロットのユニット1体を取り除く（代償なし。作成カード用）
         var ru = ctx.targetUnit;
         if (ru) {
-          log(ru.card.name.split("（")[0] + " を取り除いた");
+          log(L("{c} を取り除いた", { c: shortN(ru.card.name) }));
           G.removeUnit(ctx.me, ru);
         }
         break;
@@ -324,19 +333,19 @@
         if (ctx.targetWeather) {
           G.weather = ctx.targetWeather;
           G.weatherTimer = 4;
-          log("天候 → " + G.weatherName());
+          log(L("天候 → {w}", { w: G.weatherName() }));
         }
         break;
 
       case "resistNext":
         me.resistNext = true;
-        log("耐性株：次の微生物は打ち消されない");
+        log(L("耐性株：次の微生物は打ち消されない"));
         break;
 
       case "gm":
         me.gm = true;
         me.gmCostPenalty = 1;
-        log(me.tag + " 抵抗性遺伝子を導入（コスト回復 −1）");
+        log(L("{p} 抵抗性遺伝子を導入（コスト回復 −1）", { p: me.tag }));
         G.checkETI(ctx.me);
         break;
 

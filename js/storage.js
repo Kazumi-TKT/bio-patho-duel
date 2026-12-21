@@ -32,10 +32,18 @@
     seen: {},
     customCards: [],      // カード作成画面で作ったカード
     stats: { play: 0, win: 0, lose: 0, draw: 0, firstHR: false, firstETI: false },
-    settings: { fx: true, speed: "slow" }
+    settings: { fx: true, speed: "slow", lang: null }   // lang: "ja" / "en" / null（端末の言語で決める）
   };
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  // 英語に切り替えられるよう、文の形を辞書のキーにして差し込む
+  function L(s, v) {
+    if (typeof window !== "undefined" && window.TF) return window.TF(s, v || {});
+    var out = s;
+    for (var k in (v || {})) out = out.split("{" + k + "}").join(v[k]);
+    return out;
+  }
 
   var Storage = {
     available: true,
@@ -223,15 +231,15 @@
     // デッキが使える状態か調べる（20枚ちょうど・所持枚数・同名上限）
     validateDeck: function (cards) {
       var errs = [];
-      if (cards.length !== 20) errs.push("20枚ちょうどにしてください（いまは " + cards.length + " 枚）");
+      if (cards.length !== 20) errs.push(L("20枚ちょうどにしてください（いまは {n} 枚）", { n: cards.length }));
       var c = {};
       cards.forEach(function (id) { c[id] = (c[id] || 0) + 1; });
       for (var id in c) {
         var card = window.Engine.byId(id);
-        if (!card) { errs.push(id + " は存在しないカードです"); continue; }
+        if (!card) { errs.push(L("{id} は存在しないカードです", { id: id })); continue; }
         var lim = this.limitOf(card);
-        if (c[id] > lim) errs.push(card.name.split("（")[0] + " は " + lim + "枚までです");
-        if (c[id] > this.ownedCount(id)) errs.push(card.name.split("（")[0] + " の所持枚数が足りません");
+        if (c[id] > lim) errs.push(L("{c} は {n}枚までです", { c: card.name.split("（")[0].split(" (")[0], n: lim }));
+        if (c[id] > this.ownedCount(id)) errs.push(L("{c} の所持枚数が足りません", { c: card.name.split("（")[0].split(" (")[0] }));
       }
       return errs;
     },

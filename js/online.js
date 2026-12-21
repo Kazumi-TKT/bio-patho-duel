@@ -42,14 +42,14 @@
         try { j = JSON.parse(text); } catch (e2) { j = null; }
         if (!j) {
           // JSONが返ってこない＝中継役が動いていない（静的なだけの公開など）
-          throw new Error("中継役が見つかりません。オンライン対戦は、GitHub連携でNetlifyに公開したサイトでのみ使えます。");
+          throw new Error(window.T ? window.T("中継役が見つかりません。オンライン対戦は、GitHub連携でNetlifyに公開したサイトでのみ使えます。") : "中継役が見つかりません。");
         }
-        if (!r.ok) throw new Error(j.error || ("通信に失敗しました（" + r.status + "）"));
+        if (!r.ok) throw new Error(j.error || (window.TF ? window.TF("通信に失敗しました（{n}）", { n: r.status }) : "通信に失敗しました（" + r.status + "）"));
         return j;
       });
     }).catch(function (e) {
       if (e instanceof TypeError) {
-        throw new Error("中継役につながりません。オンライン対戦は、GitHub連携でNetlifyに公開したサイトでのみ使えます。");
+        throw new Error(window.T ? window.T("中継役につながりません。オンライン対戦は、GitHub連携でNetlifyに公開したサイトでのみ使えます。") : "中継役につながりません。");
       }
       throw e;
     });

@@ -6,6 +6,19 @@
 (function () {
   "use strict";
 
+  /* ---------- ログ文の組み立て ----------
+   * 英語に切り替えたときのために、文の形を辞書のキーにして差し込む。
+   * 辞書が無い環境（CPU検証など）では日本語のまま組み立てる。
+   * ------------------------------------------------------------------ */
+  function L(s, v) {
+    if (typeof window !== "undefined" && window.TF) return window.TF(s, v || {});
+    var out = s;
+    for (var k in (v || {})) out = out.split("{" + k + "}").join(v[k]);
+    return out;
+  }
+
+  function shortN(n) { return String(n).split("（")[0].split(" (")[0].trim(); }
+
   var Engine = {};
 
   Engine.RULES = {
@@ -117,8 +130,8 @@
       shuffle(deck, self.rnd);
       return {
         index: i,
-        name: (opts.names && opts.names[i]) || (i === 0 ? "あなた" : "相手"),
-        tag: (i === 0 ? "あなた" : "相手"),   // テロップ用の短い呼び名
+        name: (opts.names && opts.names[i]) || (i === 0 ? L("あなた") : L("相手")),
+        tag: (i === 0 ? L("あなた") : L("相手")),   // テロップ用の短い呼び名
         plant: plant,
         hp: plant.hp,
         maxHp: plant.hp,
@@ -161,9 +174,10 @@
     for (var i = 0; i < 2; i++) {
       for (var j = 0; j < Engine.RULES.handStart; j++) this.drawCard(i);
     }
-    this.addLog("試合開始　あなた（" + this.players[0].plant.name + "）対 " +
-      this.players[1].name + "（" + this.players[1].plant.name + "）／天候 " + this.weatherInfo().name +
-      "／先攻 " + this.players[this.first].tag);
+    this.addLog(L("試合開始　あなた（{a}）対 {b}（{c}）／天候 {w}／先攻 {f}", {
+      a: this.players[0].plant.name, b: this.players[1].name,
+      c: this.players[1].plant.name, w: this.weatherInfo().name,
+      f: this.players[this.first].tag }));
     this.beginTurn();
   }
 
@@ -188,7 +202,7 @@
       if (!p.discard.length) return;
       p.deck = shuffle(p.discard.slice(), this.rnd);
       p.discard = [];
-      this.addLog(p.tag + " 捨て札を山札に戻した");
+      this.addLog(L("{p} 捨て札を山札に戻した", { p: p.tag }));
     }
     if (p.hand.length >= Engine.RULES.handMax) { p.deck.shift(); return; }
     p.hand.push(p.deck.shift());
@@ -204,7 +218,7 @@
     if (p.plant.slowCost && this.turn > 1) c -= 1;
     c -= p.gmCostPenalty;
     p.cost = Math.max(1, c);
-    this.addLog("― " + this.turn + "ターン目：" + p.tag + "の手番（コスト " + p.cost + "）");
+    this.addLog(L("― {n}ターン目：{p}の手番（コスト {c}）", { n: this.turn, p: p.tag, c: p.cost }));
   };
 
   /* ---------- カードを使えるか ---------- */
@@ -247,13 +261,13 @@
       var trapCard = o.trap;
       if (p.resistNext) {
         p.resistNext = false;
-        this.addLog("耐性株！ 抗菌作用では打ち消せない");
+        this.addLog(L("耐性株！ 抗菌作用では打ち消せない"));
         if (card.zone === "disease") { /* そのまま続行 */ }
       } else {
         o.trap = null;
         o.discard.push(trapCard);
         p.discard.push(card);
-        this.addLog("抗菌作用「" + trapCard.name.split("（")[0] + "」発動！ 打ち消した");
+        this.addLog(L("抗菌作用「{n}」発動！ 打ち消した", { n: shortN(trapCard.name) }));
         this.onEffect("打ち消し");
         this.flagGimmick("トラップ");
         var tctx = { me: this.opp(i), opp: i };
@@ -278,7 +292,7 @@
       ctx.targetUnit = unit;
       var hostOK = card.unit.host.indexOf("all") >= 0 || card.unit.host.indexOf(o.plant.key) >= 0;
       if (!hostOK) {
-        this.addLog("非宿主抵抗性！ " + o.plant.name + "には影響が半分");
+        this.addLog(L("非宿主抵抗性！ {p}には影響が半分", { p: o.plant.name }));
         this.onEffect("非宿主抵抗性");
         this.flagGimmick("非宿主抵抗性");
       }
@@ -286,7 +300,7 @@
       p.field.push({ card: card, uid: ++this.uidSeq });
     } else if (card.zone === "trap") {
       p.trap = card;
-      this.addLog(p.tag + " トラップを伏せた");
+      this.addLog(L("{p} トラップを伏せた", { p: p.tag }));
     }
 
     if (choice.unitRef) ctx.targetUnit = choice.unitRef;
@@ -295,7 +309,7 @@
     var built = window.Effects.build(this, ctx, card, "play");
     if (built.synergyFired) {
       this.synergyCount++;
-      this.addLog("相乗効果が成立！");
+      this.addLog(L("相乗効果が成立！"));
       this.onEffect("相乗効果");
       this.flagGimmick("相乗効果");
     }
@@ -328,7 +342,7 @@
       if (!match) continue;
       u.etiDone = true;
       u.bonus -= R.etiPenalty;
-      this.addLog("ETI発動！ " + u.effector.id + " を認識（影響 −" + R.etiPenalty + "）");
+      this.addLog(L("ETI発動！ {e} を認識（影響 −{n}）", { e: u.effector.id, n: R.etiPenalty }));
       u.effector = null;
       d.defense = Math.min(5, d.defense + 1);
       this.onEffect("ETI");
@@ -341,7 +355,7 @@
     var p = this.players[i];
     if (p.qs >= Engine.RULES.qsThreshold && !p.qsAnnounced) {
       p.qsAnnounced = true;
-      this.addLog("QS発動！ " + p.tag + "の微生物が一斉に活性化");
+      this.addLog(L("QS発動！ {p}の微生物が一斉に活性化", { p: p.tag }));
       this.onEffect("QS発動");
       this.flagGimmick("QS");
     }
@@ -420,8 +434,8 @@
         self.players[u.owner].discard.push(u.card);
         self.removed.push({ cardId: u.card.id, emoji: u.card.emoji, defIdx: p.index, index: k, zone: "disease" });
         removed.push(u);
-        self.addLog(u.card.name.split("（")[0] + " 消滅（" +
-          (raw <= 0 ? "病斑が治まった" : "定着できず") + "）");
+        self.addLog(L(raw <= 0 ? "{n} 消滅（病斑が治まった）" : "{n} 消滅（定着できず）",
+          { n: shortN(u.card.name) }));
       }
     });
     return removed;
@@ -444,7 +458,7 @@
       if (!card.everyEnd || !card.everyEnd.length) return;
       steps.push({
         kind: "field",
-        text: card.name.split("（")[0] + " の継続効果",
+        text: L("{n} の継続効果", { n: shortN(card.name) }),
         run: function () {
           var ctx = { me: i, opp: o, card: card, phase: "end" };
           var b = window.Effects.build(self, ctx, card, "end");
@@ -462,14 +476,14 @@
       shield -= cut;
       var dmg = r.value - cut;
       var note = [];
-      if (r.pti) note.push("PTIで半減");
-      if (r.nonHost) note.push("非宿主抵抗性で半減");
-      if (r.weather > 1) note.push("天候で強化");
-      if (r.weather < 1) note.push("天候で弱体化");
+      if (r.pti) note.push(L("PTIで半減"));
+      if (r.nonHost) note.push(L("非宿主抵抗性で半減"));
+      if (r.weather > 1) note.push(L("天候で強化"));
+      if (r.weather < 1) note.push(L("天候で弱体化"));
       if (r.weak) note.push(r.weakLabel);
-      if (r.sterile) note.push("生物的空白+1");
-      if (r.qsBonus) note.push("QSで+" + r.qsBonus);
-      if (cut > 0) note.push("防御レベルで −" + cut);
+      if (r.sterile) note.push(L("生物的空白+1"));
+      if (r.qsBonus) note.push(L("QSで+{n}", { n: r.qsBonus }));
+      if (cut > 0) note.push(L("防御レベルで −{n}", { n: cut }));
       var nm = unit.card.name.split("（")[0];
       steps.push({
         kind: dmg > 0 ? "damage" : "blocked",
@@ -478,8 +492,8 @@
         defender: o,            // 受けている側
         dmg: dmg,
         text: dmg > 0
-          ? nm + "の影響！　" + op.tag + " HP −" + dmg
-          : nm + "の影響を抑えた",
+          ? L("{n}の影響！　{p} HP −{d}", { n: nm, p: op.tag, d: dmg })
+          : L("{n}の影響を抑えた", { n: nm }),
         note: note.join("／"),
         pti: r.pti,             // PTIで半減したか
         ptiUid: r.ptiUid,       // PTIを起こした受容体カード
@@ -490,7 +504,7 @@
           else { unit.idle = (unit.idle || 0) + 1; }
           self.addLog(dmg > 0
             ? nm + " → " + op.tag + " HP −" + dmg + (note.length ? "（" + note.join("／") + "）" : "")
-            : nm + " の影響を抑えた（" + note.join("／") + "）");
+            : L("{n} の影響を抑えた（{note}）", { n: nm, note: note.join(L("／")) }));
           if (r.pti) { self.onEffect("PTI"); self.flagGimmick("PTI"); }
           self.checkWin();
         }
@@ -502,7 +516,7 @@
     if (bact.length > 0) {
       steps.push({
         kind: "qs",
-        text: "QS上昇！　細菌が " + bact.length + "体 増えている",
+        text: L("QS上昇！　細菌が {n}体 増えている", { n: bact.length }),
         uids: bact.map(function (u) { return u.uid; }),
         gain: bact.length,
         who: i,
@@ -539,7 +553,7 @@
           var list = window.WEATHER_DATA;
           self.weather = list[Math.floor(self.rnd() * list.length)].key;
           self.weatherTimer = 4;
-          self.addLog("天候 → " + self.weatherInfo().name);
+          self.addLog(L("天候 → {w}", { w: self.weatherInfo().name }));
         }
 
         self.active = o;
@@ -587,7 +601,7 @@
     var list = window.WEATHER_DATA;
     this.weather = list[Math.floor(this.rnd() * list.length)].key;
     this.weatherTimer = 4;
-    this.addLog("オートクレーブ！ 場をすべてリセット");
+    this.addLog(L("オートクレーブ！ 場をすべてリセット"));
     this.onEffect("オートクレーブ");
     this.flagGimmick("オートクレーブ");
   };
@@ -602,15 +616,15 @@
 
   Game.prototype.finishByHp = function () {
     var a = this.players[0].hp, b = this.players[1].hp;
-    this.addLog("6ターン目（結実）終了　HP " + a + " 対 " + b);
+    this.addLog(L("6ターン目（結実）終了　HP {a} 対 {b}", { a: a, b: b }));
     if (a > b) this.finish(0); else if (b > a) this.finish(1); else this.finish("draw");
   };
 
   Game.prototype.finish = function (w) {
     this.over = true;
     this.winner = w;
-    if (w === "draw") this.addLog("引き分け");
-    else this.addLog(this.players[w].tag + "の勝ち");
+    if (w === "draw") this.addLog(L("引き分け"));
+    else this.addLog(L("{p}の勝ち", { p: this.players[w].tag }));
   };
 
   Engine.Game = Game;

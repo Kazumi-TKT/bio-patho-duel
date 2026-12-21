@@ -158,13 +158,13 @@
   // かたちの説明（カード詳細で表示する）
   CardArt.shapeLabel = function (card) {
     return {
-      rodFlagella: "かたち：グラム陰性の桿菌（鞭毛あり）",
-      rod: "かたち：桿菌",
-      fungus: "かたち：糸状菌（菌糸と分生子）",
-      oomycete: "かたち：卵菌（遊走子のうと遊走子）",
-      protist: "かたち：原生生物（休眠胞子）",
-      mycorrhiza: "かたち：根の中に広がる樹枝状体",
-      pest: "かたち：カメムシ類（吸汁性の害虫）"
+      rodFlagella: "グラム陰性の桿菌（鞭毛あり）",
+      rod: "桿菌",
+      fungus: "糸状菌（菌糸と分生子）",
+      oomycete: "卵菌（遊走子のうと遊走子）",
+      protist: "原生生物（休眠胞子）",
+      mycorrhiza: "根の中に広がる樹枝状体",
+      pest: "カメムシ類（吸汁性の害虫）"
     }[CardArt.shapeOf(card)] || "";
   };
 

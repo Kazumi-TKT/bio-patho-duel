@@ -36,10 +36,12 @@
   };
 
   /* ---------- 小さな道具 ---------- */
+  // 画面に出る文字はほぼここを通るので、描く直前に訳す。
+  // 辞書に無いものは日本語のまま出る（フォールバック）。
   function el(tag, cls, html) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
-    if (html !== undefined) e.innerHTML = html;
+    if (html !== undefined) e.innerHTML = window.Lang ? window.Lang.t(html) : html;
     return e;
   }
   function $(id) { return document.getElementById(id); }
@@ -48,7 +50,7 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
-  function shortName(n) { return String(n).split("（")[0]; }
+  function shortName(n) { return String(n).split("（")[0].split(" (")[0].trim(); }
 
   /* ---------- 画像がないときは emoji で代わりに表示 ---------- */
   function artNode(obj, big) {
@@ -131,33 +133,37 @@
       var line = el("div", "row wrap");
       line.style.marginTop = "4px";
       line.appendChild(el("span", "rarity " + card.rarity, RARITY_LABEL[card.rarity]));
-      line.appendChild(el("span", "tag", "コスト " + card.cost));
+      line.appendChild(el("span", "tag", TF("コスト {n}", { n: card.cost })));
       line.appendChild(el("span", "tag", TYPE_LABEL[card.type] || ""));
       head.appendChild(line);
       var tags = el("div");
       tags.style.marginTop = "4px";
-      (card.tags || []).forEach(function (t) { tags.appendChild(el("span", "tag", esc(t))); });
+      (card.tags || []).forEach(function (t) { tags.appendChild(el("span", "tag", esc(window.Lang.tag(t)))); });
       head.appendChild(tags);
       sh.appendChild(head);
 
       if (card.unit) {
         var u = card.unit;
-        var hosts = u.host.indexOf("all") >= 0 ? "すべての植物" :
-          u.host.map(function (h) { return window.Engine.plantByKey(h).name; }).join("・");
+        // 「影響：4　宿主：トマト」などの行。訳せるように部品ごとに組み立てる。
+        var hosts = u.host.indexOf("all") >= 0 ? T("すべての植物") :
+          u.host.map(function (h) { return window.Engine.plantByKey(h).name; }).join(T("・"));
         var wx = [];
         for (var k in (u.weather || {})) {
           var wd = window.WEATHER_DATA.filter(function (w) { return w.key === k; })[0];
-          if (wd) wx.push(wd.name + (u.weather[k] > 1 ? "で強化" : "で弱体化"));
+          if (wd) wx.push(TF(u.weather[k] > 1 ? "{w}で強化" : "{w}で弱体化", { w: wd.name }));
         }
         var box = el("div", "eff-box");
         box.appendChild(el("div", "lbl", "病害要因のデータ"));
         if (window.CardArt && window.CardArt.shapeLabel(card)) {
-          box.appendChild(el("div", "dim", esc(window.CardArt.shapeLabel(card))));
+          box.appendChild(el("div", "dim", T("かたち") + T("：") + esc(T(window.CardArt.shapeLabel(card)))));
         }
-        box.appendChild(el("div", "", "影響：<b>" + u.power + "</b>　宿主：" + esc(hosts) +
-          "<br>生活様式：" + (LIFESTYLE_LABEL[u.lifestyle] || "—") +
-          "<br>PAMP：" + (u.pamp || "なし") + (u.soilborne ? "<br>土壌伝染性" : "") +
-          (wx.length ? "<br>天候：" + esc(wx.join("、")) : "")));
+        var rows = [];
+        rows.push(T("影響") + T("：") + "<b>" + u.power + "</b>" + T("　") + T("宿主") + T("：") + esc(hosts));
+        rows.push(T("生活様式") + T("：") + T(LIFESTYLE_LABEL[u.lifestyle] || "—"));
+        rows.push("PAMP" + T("：") + (u.pamp || T("なし")));
+        if (u.soilborne) rows.push(T("土壌伝染性"));
+        if (wx.length) rows.push(T("天候") + T("：") + esc(wx.join(T("、"))));
+        box.appendChild(el("div", "", rows.join("<br>")));
         sh.appendChild(box);
       }
 
@@ -167,11 +173,11 @@
       sh.appendChild(b1);
 
       var b2 = el("div", "eff-box syn" + (synergyActive(card) ? " active" : ""));
-      b2.appendChild(el("div", "lbl", "② 相乗効果" + (synergyActive(card) ? "（いま成立中）" : "")));
+      b2.appendChild(el("div", "lbl", T("② 相乗効果") + (synergyActive(card) ? T("（いま成立中）") : "")));
       b2.appendChild(el("div", "", esc(card.text.synergy)));
       sh.appendChild(b2);
 
-      sh.appendChild(el("p", "flavor", "「" + esc(card.flavor) + "」"));
+      sh.appendChild(el("p", "flavor", T("「") + esc(card.flavor) + T("」")));
 
       // 相性のよい／悪いカード
       if ((card.related && card.related.length) || (card.antagonists && card.antagonists.length)) {
@@ -212,7 +218,7 @@
       if (card.keywords && card.keywords.length) {
         var kw = el("div");
         kw.appendChild(el("div", "dim", "キーワード"));
-        card.keywords.forEach(function (k) { kw.appendChild(el("span", "tag", esc(k))); });
+        card.keywords.forEach(function (k) { kw.appendChild(el("span", "tag", esc(window.Lang.kw(k)))); });
         more.appendChild(kw);
       }
       if (card.simplified) {
@@ -223,14 +229,14 @@
       mb.addEventListener("click", function () {
         var open = more.style.display === "none";
         more.style.display = open ? "block" : "none";
-        mb.textContent = open ? "▲ 解説を閉じる" : "📖 詳しく読む";
+        mb.textContent = T(open ? "▲ 解説を閉じる" : "📖 詳しく読む");
       });
       sh.appendChild(mb);
       sh.appendChild(more);
 
       // 対戦中：使うボタン
       if (opts.canPlay) {
-        var pb = el("button", "btn primary", "このカードを使う（コスト " + card.cost + "）");
+        var pb = el("button", "btn primary", TF("このカードを使う（コスト {n}）", { n: card.cost }));
         pb.addEventListener("click", function () { closeSheet(); playFromHand(card); });
         sh.appendChild(pb);
       } else if (opts.inHand) {
@@ -246,6 +252,33 @@
   /* =====================================================================
    * 画面の切り替え
    * ===================================================================== */
+  // 言語を切り替えたときなど、開いている画面をまとめて描き直す
+  // 言語を切り替えたとき、対戦中のプレイヤー名も付け直す
+  // （対戦の開始時に控えた名前なので、放っておくと前の言語のまま残る）
+  function relabelPlayers() {
+    var g = UI.game;
+    if (!g || UI.mode === "online") return;   // オンラインは相手が名乗った名前をそのままにする
+    g.players[0].name = T("あなた");
+    g.players[0].tag = T("あなた");
+    g.players[1].tag = T("相手");
+    for (var i = 0; i < window.NPC_DATA.length; i++) {
+      if (window.NPC_DATA[i].key === UI.npcKey) g.players[1].name = window.NPC_DATA[i].name;
+    }
+  }
+
+  function renderAll() {
+    relabelPlayers();
+    // 下のタブはHTMLに直接書いてあるので、ここで書き換える
+    Array.prototype.forEach.call($("nav").querySelectorAll("b[data-ja]"), function (b) {
+      b.textContent = T(b.dataset.ja);
+    });
+    if (UI.game && UI.screen === "battle") renderBattle();
+    var map = { codex: renderCodex, home: renderHome, shop: renderShop,
+                online: renderOnline, howto: renderHowto, deck: renderDeckList };
+    if (map[UI.screen]) map[UI.screen]();
+    if (UI.screen === "maker" && window.Maker) window.Maker.render();
+  }
+
   function showScreen(name) {
     UI.screen = name;
     ["home", "battle", "result", "codex", "howto", "settings", "shop", "deck", "online", "maker"].forEach(function (s) {
@@ -277,7 +310,7 @@
     head.appendChild(el("div", "sub", "植物病理学 対戦カードゲーム"));
     var cw = el("div", "center");
     cw.style.marginTop = "6px";
-    cw.appendChild(el("span", "coin", "🪙 " + window.Save.data.coins + " コイン"));
+    cw.appendChild(el("span", "coin", TF("🪙 {n} コイン", { n: window.Save.data.coins })));
     head.appendChild(cw);
     h.appendChild(head);
 
@@ -285,10 +318,10 @@
     var cur = window.Save.deckById(window.Save.data.currentDeck) || window.Save.data.decks[0];
     var deckErr = cur ? window.Save.validateDeck(cur.cards) : ["デッキがありません"];
     var db = el("button", "btn sub");
-    db.innerHTML = "<div style='text-align:left;width:100%'><b>🎴 " + esc(cur ? cur.name : "—") +
-      "</b> <small>（" + (cur ? cur.cards.length : 0) + "枚）</small>" +
-      (deckErr.length ? "<br><small style='color:#ff9aa5'>⚠️ " + esc(deckErr[0]) + "</small>" : "") +
-      "<br><small>タップしてデッキを選ぶ・編集する</small></div>";
+    db.innerHTML = "<div style='text-align:left;width:100%'><b>🎴 " + esc(T(cur ? cur.name : "—")) +
+      "</b> <small>" + TF("（{n}枚）", { n: (cur ? cur.cards.length : 0) }) + "</small>" +
+      (deckErr.length ? "<br><small style='color:#ff9aa5'>⚠️ " + esc(T(deckErr[0])) + "</small>" : "") +
+      "<br><small>" + T("タップしてデッキを選ぶ・編集する") + "</small></div>";
     db.addEventListener("click", function () { renderDeckList(); showScreen("deck"); });
     h.appendChild(db);
 
@@ -296,7 +329,8 @@
     window.NPC_DATA.forEach(function (n) {
       var b = el("button", "btn" + (UI.npcKey === n.key ? " primary" : " sub"));
       b.innerHTML = "<div style='text-align:left;width:100%'><b>" + n.emoji + " " + esc(n.name) +
-        "</b> <small>難易度 " + "★".repeat(n.level) + "</small><br><small>" + esc(n.flavor) + "</small></div>";
+        "</b> <small>" + TF("難易度 {s}", { s: "★".repeat(n.level) }) +
+        "</small><br><small>" + esc(n.flavor) + "</small></div>";
       b.addEventListener("click", function () { UI.npcKey = n.key; renderHome(); });
       h.appendChild(b);
     });
@@ -327,8 +361,8 @@
       });
     h.appendChild(row);
     var st = window.Save.data.stats;
-    h.appendChild(el("p", "dim center", st.play + "戦 " + st.win + "勝 " + st.lose + "敗 " + st.draw + "分　／　" +
-      "カードは全 " + window.CARD_DATA.length + " 種類"));
+    h.appendChild(el("p", "dim center", TF("{p}戦 {w}勝 {l}敗 {d}分　／　カードは全 {n} 種類",
+      { p: st.play, w: st.win, l: st.lose, d: st.draw, n: window.CARD_DATA.length })));
   }
 
   /* =====================================================================
@@ -340,8 +374,8 @@
     c.innerHTML = "";
     c.appendChild(el("h1", "", "カード図鑑"));
     var have = window.CARD_DATA.filter(function (x) { return window.Save.has(x.id); }).length;
-    c.appendChild(el("p", "dim", "カードをタップすると、効果と詳しい解説が開きます。入手済み <b>" +
-      have + "</b> / " + window.CARD_DATA.length + " 種類（未入手はシルエット表示）。"));
+    c.appendChild(el("p", "dim", TF("カードをタップすると、効果と詳しい解説が開きます。入手済み <b>{h}</b> / {n} 種類（未入手はシルエット表示）。",
+      { h: have, n: window.CARD_DATA.length })));
 
     var f1 = el("div", "filters");
     [["all", "すべて"]].concat(Object.keys(TYPE_LABEL).map(function (k) { return [k, TYPE_LABEL[k]]; }))
@@ -444,20 +478,20 @@
     sc.innerHTML = "";
     sc.appendChild(el("h1", "", "ショップ"));
     var cw = el("div", "center");
-    cw.appendChild(el("span", "coin", "🪙 " + window.Save.data.coins + " コイン"));
+    cw.appendChild(el("span", "coin", TF("🪙 {n} コイン", { n: window.Save.data.coins })));
     sc.appendChild(cw);
 
     var box = el("div", "review");
-    box.appendChild(el("div", "t", "カードパック（" + PACK.size + "枚入り）　" + PACK.price + "コイン"));
+    box.appendChild(el("div", "t", TF("カードパック（{s}枚入り）　{p}コイン", { s: PACK.size, p: PACK.price })));
     box.appendChild(el("div", "dim",
-      "1〜4枚目の確率：コモン " + PACK.rate.common + "％／レア " + PACK.rate.rare +
-      "％／スーパーレア " + PACK.rate.superrare + "％<br>" +
-      PACK.size + "枚目は<b>レア以上が確定</b>（レア " + PACK.lastRate.rare +
-      "％／スーパーレア " + PACK.lastRate.superrare + "％）<br>" +
-      "すでに上限まで持っているカードが出たときは、コインに変わります（コモン15／レア50／スーパーレア120）。"));
+      TF("1〜4枚目の確率：コモン {c}％／レア {r}％／スーパーレア {s}％", 
+        { c: PACK.rate.common, r: PACK.rate.rare, s: PACK.rate.superrare }) + "<br>" +
+      TF("{n}枚目は<b>レア以上が確定</b>（レア {r}％／スーパーレア {s}％）",
+        { n: PACK.size, r: PACK.lastRate.rare, s: PACK.lastRate.superrare }) + "<br>" +
+      T("すでに上限まで持っているカードが出たときは、コインに変わります（コモン15／レア50／スーパーレア120）。")));
     sc.appendChild(box);
 
-    var buy = el("button", "btn primary", "🎴 パックを引く（" + PACK.price + "コイン）");
+    var buy = el("button", "btn primary", TF("🎴 パックを引く（{p}コイン）", { p: PACK.price }));
     buy.disabled = !window.Save.canPay(PACK.price);
     buy.addEventListener("click", function () {
       if (!window.Save.pay(PACK.price)) return;
@@ -473,11 +507,11 @@
     sc.appendChild(el("h2", "", "入手状況"));
     var total = window.CARD_DATA.length;
     var have = window.CARD_DATA.filter(function (c) { return window.Save.has(c.id); }).length;
-    sc.appendChild(el("p", "", "図鑑：<b>" + have + "</b> / " + total + " 種類を入手"));
+    sc.appendChild(el("p", "", TF("図鑑：<b>{h}</b> / {n} 種類を入手", { h: have, n: total })));
     ["common", "rare", "superrare"].forEach(function (r) {
       var all = window.CARD_DATA.filter(function (c) { return c.rarity === r; });
       var h = all.filter(function (c) { return window.Save.has(c.id); }).length;
-      sc.appendChild(el("div", "dim", RARITY_LABEL[r] + "：" + h + " / " + all.length));
+      sc.appendChild(el("div", "dim", T(RARITY_LABEL[r]) + T("：") + h + " / " + all.length));
     });
 
     var b = el("button", "btn sub", "ホームに戻る");
@@ -494,7 +528,7 @@
       sh.appendChild(el("h3", "center", "🎴 カードパック"));
       var stage = el("div", "packstage");
       sh.appendChild(stage);
-      var hint = el("div", "center dim", "カードをタップしてめくってください（" + got.length + "枚）");
+      var hint = el("div", "center dim", TF("カードをタップしてめくってください（{n}枚）", { n: got.length }));
       sh.appendChild(hint);
       var done = el("div");
       sh.appendChild(done);
@@ -506,7 +540,7 @@
         var wrap = el("div", "packcard");
         var back = el("div", "packback", "<span>BIO<br>PATHO</span>");
         wrap.appendChild(back);
-        hint.textContent = (idx + 1) + " / " + got.length + " 枚目　タップしてめくる";
+        hint.textContent = TF("{i} / {n} 枚目　タップしてめくる", { i: idx + 1, n: got.length });
         wrap.addEventListener("click", function () {
           if (wrap.classList.contains("opened")) return;
           wrap.classList.add("opened");
@@ -516,13 +550,13 @@
             var face = el("div", "packface " + g.card.rarity);
             face.appendChild(cardNode(g.card, { noTap: true, big: true }));
             var tag = el("div", "packtag " + (g.res.duplicate ? "dup" : (g.res.isNew ? "new" : "")),
-              g.res.duplicate ? "ダブり → 🪙 +" + g.res.coins :
-                (g.res.isNew ? "NEW！ はじめて入手" : "もう1枚 入手"));
+              g.res.duplicate ? TF("ダブり → 🪙 +{n}", { n: g.res.coins }) :
+                T(g.res.isNew ? "NEW！ はじめて入手" : "もう1枚 入手"));
             face.appendChild(tag);
             face.appendChild(el("div", "dim center", RARITY_LABEL[g.card.rarity]));
             wrap.appendChild(face);
             idx++;
-            hint.textContent = idx >= got.length ? "すべてめくりました" : "タップして次の1枚へ";
+            hint.textContent = T(idx >= got.length ? "すべてめくりました" : "タップして次の1枚へ");
             var go = el("button", "btn sub small", idx >= got.length ? "結果を見る" : "次の1枚 ▶");
             go.addEventListener("click", function (ev) { ev.stopPropagation(); showNext(); });
             wrap.appendChild(go);
@@ -548,8 +582,8 @@
         });
         stage.appendChild(grid);
         done.innerHTML = "";
-        done.appendChild(el("p", "center dim", "所持コイン：🪙 " + window.Save.data.coins));
-        var again = el("button", "btn primary", "もう1回引く（" + PACK.price + "コイン）");
+        done.appendChild(el("p", "center dim", TF("所持コイン：🪙 {n}", { n: window.Save.data.coins })));
+        var again = el("button", "btn primary", TF("もう1回引く（{p}コイン）", { p: PACK.price }));
         again.disabled = !window.Save.canPay(PACK.price);
         again.addEventListener("click", function () {
           if (!window.Save.pay(PACK.price)) return;
@@ -583,12 +617,13 @@
       var errs = window.Save.validateDeck(deck.cards);
       var row = el("div", "review");
       var head = el("div", "row");
-      var nm = el("div", "t", esc(deck.name) + "　<span class='dim'>" + deck.cards.length + "枚</span>" +
-        (window.Save.data.currentDeck === deck.id ? "　<span class='usingtag'>使用中</span>" : ""));
+      var nm = el("div", "t", esc(T(deck.name)) + "　<span class='dim'>" +
+        TF("{n}枚", { n: deck.cards.length }) + "</span>" +
+        (window.Save.data.currentDeck === deck.id ? "　<span class='usingtag'>" + T("使用中") + "</span>" : ""));
       nm.style.flex = "1";
       head.appendChild(nm);
       row.appendChild(head);
-      if (errs.length) row.appendChild(el("div", "warn-txt", "⚠️ " + esc(errs[0])));
+      if (errs.length) row.appendChild(el("div", "warn-txt", "⚠️ " + esc(T(errs[0]))));
       var btns = el("div", "row wrap");
       btns.style.marginTop = "6px";
       var use = el("button", "btn small" + (errs.length ? " sub" : " primary"), "これで戦う");
@@ -605,14 +640,14 @@
       var cp = el("button", "btn sub small", "複製");
       cp.addEventListener("click", function () {
         var id = window.Save.newDeckId();
-        window.Save.saveDeck({ id: id, name: deck.name + "のコピー", cards: deck.cards.slice() });
+        window.Save.saveDeck({ id: id, name: TF("{n}のコピー", { n: deck.name }), cards: deck.cards.slice() });
         renderDeckList();
       });
       btns.appendChild(cp);
       if (window.Save.data.decks.length > 1) {
         var dl = el("button", "btn sub small", "削除");
         dl.addEventListener("click", function () {
-          if (confirm("「" + deck.name + "」を削除しますか？")) {
+          if (confirm(TF("「{n}」を削除しますか？", { n: deck.name }))) {
             window.Save.removeDeck(deck.id);
             renderDeckList();
           }
@@ -653,7 +688,7 @@
     input.className = "deckname";
     input.addEventListener("input", function () { ed.name = input.value; });
     head.appendChild(input);
-    var cnt = el("div", "deckcount" + (ed.cards.length === 20 ? " ok" : ""), ed.cards.length + " / 20 枚");
+    var cnt = el("div", "deckcount" + (ed.cards.length === 20 ? " ok" : ""), TF("{n} / 20 枚", { n: ed.cards.length }));
     head.appendChild(cnt);
     d.appendChild(head);
 
@@ -676,7 +711,7 @@
     clear.addEventListener("click", function () { ed.cards = []; renderDeckEdit(); });
     btns.appendChild(clear);
     d.appendChild(btns);
-    if (errs.length) d.appendChild(el("div", "warn-txt", "⚠️ " + esc(errs[0])));
+    if (errs.length) d.appendChild(el("div", "warn-txt", "⚠️ " + esc(T(errs[0]))));
 
     // 種類でしぼりこむ
     var f = el("div", "filters");
@@ -704,8 +739,9 @@
       row.appendChild(cardNode(c, { mini: true }));
       var info = el("div", "dkinfo");
       info.appendChild(el("div", "dknm", esc(shortName(c.name))));
-      info.appendChild(el("div", "dim", "コスト" + c.cost + "・" + RARITY_LABEL[c.rarity] + "・" + TYPE_LABEL[c.type] +
-        "<br>所持 " + own + "枚／1デッキ " + window.Save.limitOf(c) + "枚まで"));
+      info.appendChild(el("div", "dim", TF("コスト{c}", { c: c.cost }) + T("・") + T(RARITY_LABEL[c.rarity]) +
+        T("・") + T(TYPE_LABEL[c.type]) +
+        "<br>" + TF("所持 {o}枚／1デッキ {l}枚まで", { o: own, l: window.Save.limitOf(c) })));
       row.appendChild(info);
       var ctl = el("div", "dkctl");
       var minus = el("button", "btn sub small icon", "−");
@@ -805,7 +841,7 @@
   // 手番が替わったことを知らせる
   function turnBanner(who, cb) {
     var mine = (who === ME());
-    showBanner(mine ? "あなたのターン" : "相手のターン", mine ? "me" : "opp", cb);
+    showBanner(T(mine ? "あなたのターン" : "相手のターン"), mine ? "me" : "opp", cb);
   }
 
   // 演出用の短い待ち（「タップで進む」でも自動で進む長さ）
@@ -949,8 +985,8 @@
           applyStep();
           return;
         }
-        var label = s.pti ? "PTI：受容体がPAMPを認識して防いだ"
-          : (s.trait ? (s.traitLabel || "植物の特性") + " で弱めた" : "影響を抑えた");
+        var label = s.pti ? T("PTI：受容体がPAMPを認識して防いだ")
+          : (s.trait ? TF("{t} で弱めた", { t: T(s.traitLabel || "植物の特性") }) : T("影響を抑えた"));
         announce(label, "blocked");
         if (s.ptiUid) {
           UI.hlUids = {};
@@ -982,7 +1018,8 @@
     ov.innerHTML = "";
     var box = el("div", "reveal-box");
     box.appendChild(el("div", "reveal-who " + (g.first === who ? "first" : "second"),
-      (who === ME() ? "あなた" : esc(g.players[OPP()].name)) + "　" + (g.first === who ? "先攻" : "後攻")));
+      TF("{n}　{o}", { n: (who === ME() ? T("あなた") : esc(g.players[OPP()].name)),
+        o: T(g.first === who ? "先攻" : "後攻") })));
     box.appendChild(cardNode(card, { noTap: true, big: true }));
     box.appendChild(el("div", "reveal-eff", esc(card.text.basic)));
     ov.appendChild(box);
@@ -999,14 +1036,14 @@
     var g = UI.game;
     var wi = g.weatherInfo();
     var f = g.players[g.first], sc = g.players[g.opp(g.first)];
-    var nameOf = function (p) { return p.index === ME() ? "あなた" : p.name; };
+    var nameOf = function (p) { return p.index === ME() ? T("あなた") : p.name; };
     var ov = $("reveal");
     ov.innerHTML = "";
     var box = el("div", "reveal-box start");
     box.appendChild(el("div", "start-title", "ゲームスタート！"));
-    box.appendChild(el("div", "start-wx", wi.emoji + "　現在の天候：<b>" + esc(wi.name) + "</b>"));
-    box.appendChild(el("div", "start-row first", "先攻　<b>" + esc(nameOf(f)) + "</b>（" + esc(f.plant.name) + "）"));
-    box.appendChild(el("div", "start-row second", "後攻　<b>" + esc(nameOf(sc)) + "</b>（" + esc(sc.plant.name) + "）"));
+    box.appendChild(el("div", "start-wx", wi.emoji + TF("　現在の天候：<b>{w}</b>", { w: esc(wi.name) })));
+    box.appendChild(el("div", "start-row first", TF("先攻　<b>{n}</b>（{p}）", { n: esc(nameOf(f)), p: esc(f.plant.name) })));
+    box.appendChild(el("div", "start-row second", TF("後攻　<b>{n}</b>（{p}）", { n: esc(nameOf(sc)), p: esc(sc.plant.name) })));
     ov.appendChild(box);
     ov.classList.add("on");
     waitStep(function () {
@@ -1057,7 +1094,7 @@
     var scale = fxScale();
     var total = Math.round(3000 * scale);
     ov.style.setProperty("--wxs", scale);
-    announce("天候が " + b.name + " に変わった", "wx");
+    announce(TF("天候が {w} に変わった", { w: b.name }), "wx");
     setTimeout(function () {
       ov.className = "";
       ov.innerHTML = "";
@@ -1100,8 +1137,8 @@
       if (i >= list.length) { UI.hlUids = null; renderBattle(); cb(); return; }
       var x = list[i++];
       var down = x.to < x.from;
-      announce(x.name + " の影響 " + x.from + " → " + Math.max(0, x.to) + (down ? "（弱まった）" : "（強まった）"),
-        down ? "blocked" : "damage");
+      announce(TF(down ? "{n} の影響 {a} → {b}（弱まった）" : "{n} の影響 {a} → {b}（強まった）",
+        { n: x.name, a: x.from, b: Math.max(0, x.to) }), down ? "blocked" : "damage");
       highlight([x.uid], down ? "fx-weaken" : "fx-boost", 800, nextOne);
     })();
   }
@@ -1125,8 +1162,8 @@
     (function nextOne() {
       if (i >= list.length) { UI.hlUids = null; renderBattle(); cb(); return; }
       var x = list[i++];
-      announce(x.name + " は " + g.weatherInfo().name + " で" + (x.up ? "強くなった（×" + x.mul + "）" : "弱くなった（×" + x.mul + "）"),
-        x.up ? "damage" : "blocked");
+      announce(TF(x.up ? "{n} は {w} で強くなった（×{m}）" : "{n} は {w} で弱くなった（×{m}）",
+        { n: x.name, w: g.weatherInfo().name, m: x.mul }), x.up ? "damage" : "blocked");
       highlight([x.uid], x.up ? "fx-wx-up" : "fx-wx-down", 850, nextOne);
     })();
   }
@@ -1140,15 +1177,15 @@
     UI.feed = [];
     UI.game = new window.Engine.Game({
       decks: [window.Save.currentDeckCards(), npc.deck],
-      names: ["あなた", npc.name],
+      names: [T("あなた"), npc.name],
       onLog: function (t) { UI.lastLog = t; },
       onEffect: fx
     });
     UI.targetMode = null;
     UI.busy = true;
     resetVals();
-    announce("ゲームスタート！　天候 " + UI.game.weatherInfo().name +
-      "／先攻 " + UI.game.players[UI.game.first].tag, "info");
+    announce(TF("ゲームスタート！　天候 {w}／先攻 {f}", {
+      w: UI.game.weatherInfo().name, f: UI.game.players[UI.game.first].tag }), "info");
     showScreen("battle");
     renderBattle();
     showStartOverlay(function () {
@@ -1171,12 +1208,12 @@
     e.appendChild(el("div", "u-em", unit.card.emoji || "🦠"));
     e.appendChild(el("div", "u-nm", esc(shortName(unit.card.name))));
     var r = g.unitDamage(unit, defIdx);
-    e.appendChild(el("div", "u-pw", "影響 " + r.value));
+    e.appendChild(el("div", "u-pw", TF("影響 {n}", { n: r.value })));
     var bd = el("div", "badges");
     if (r.pti) bd.appendChild(el("span", "bdg pti", "PTI"));
     if (r.nonHost) bd.appendChild(el("span", "bdg", "非宿主"));
-    if (unit.effector) bd.appendChild(el("span", "bdg eff", unit.effector.mutated ? "変異" : unit.effector.id));
-    if ((unit.idle || 0) > 0) bd.appendChild(el("span", "bdg idle", "未定着" + unit.idle + "/" + window.Engine.RULES.idleLimit));
+    if (unit.effector) bd.appendChild(el("span", "bdg eff", unit.effector.mutated ? T("変異") : unit.effector.id));
+    if ((unit.idle || 0) > 0) bd.appendChild(el("span", "bdg idle", TF("未定着{a}/{b}", { a: unit.idle, b: window.Engine.RULES.idleLimit })));
     e.appendChild(bd);
     e.addEventListener("click", function (ev) {
       ev.stopPropagation();
@@ -1231,7 +1268,7 @@
           ge.appendChild(el("div", "u-gone", "消滅"));
           s.appendChild(ge);
         } else {
-          s.textContent = locked ? "使用不可" : (cls === "disease" ? "病害スロット" : "空き");
+          s.textContent = T(locked ? "使用不可" : (cls === "disease" ? "病害スロット" : "空き"));
         }
       }
       row.appendChild(s);
@@ -1336,8 +1373,8 @@
     var info = el("div", "info");
     var isFirst = UI.game.first === p.index;
     info.appendChild(el("div", "nm",
-      "<span class='ordbadge " + (isFirst ? "first" : "second") + "'>" + (isFirst ? "先攻" : "後攻") + "</span>" +
-      esc(p.name) + "：" + esc(p.plant.name) + "（" + esc(p.plant.family) + "）"));
+      "<span class='ordbadge " + (isFirst ? "first" : "second") + "'>" + T(isFirst ? "先攻" : "後攻") + "</span>" +
+      TF("{n}：{p}（{f}）", { n: esc(p.name), p: esc(p.plant.name), f: esc(p.plant.family) })));
     var bar = el("div", "hpbar" + (p.hp / p.maxHp < 0.35 ? " low" : ""));
     var i = el("i");
     i.style.width = Math.max(0, Math.min(100, p.hp / p.maxHp * 100)) + "%";
@@ -1350,8 +1387,8 @@
       numSpan(p.index, "def", "防御", p.defense) +
       numSpan(p.index, "qs", "QS", p.qs,
         (p.qs >= window.Engine.RULES.qsThreshold ? "qs on" : "qs") + (qsBig ? " fx-qsnum" : "")) +
-      "<span>手札 <b>" + p.hand.length + "</b></span>" +
-      "<span>山札 <b>" + p.deck.length + "</b></span>";
+      "<span>" + TF("手札 <b>{n}</b>", { n: p.hand.length }) + "</span>" +
+      "<span>" + TF("山札 <b>{n}</b>", { n: p.deck.length }) + "</span>";
     info.appendChild(st);
 
     // ---- 状態変化はまとめて別枠に（黄色）----
@@ -1359,14 +1396,14 @@
     if (p.hormone) states.push(p.hormone === "SA" ? "SAシグナル優勢" : "JAシグナル優勢");
     if (p.qs >= window.Engine.RULES.qsThreshold) states.push("QS発動中");
     if (p.nitrogen > 0) states.push("窒素過多");
-    if (p.prrDisabled > 0) states.push("PRR停止 残り" + p.prrDisabled);
+    if (p.prrDisabled > 0) states.push(TF("PRR停止 残り{n}", { n: p.prrDisabled }));
     if (p.gm) states.push("GM導入（コスト−1）");
-    if (p.lockedSlots > 0) states.push("自陣" + p.lockedSlots + "枠が使用不可");
+    if (p.lockedSlots > 0) states.push(TF("自陣{n}枠が使用不可", { n: p.lockedSlots }));
     if (p.resistNext) states.push("耐性株：次は打ち消されない");
     if (p.trap) states.push("トラップ設置");
     if (states.length) {
       var sb = el("div", "statusbox");
-      states.forEach(function (t) { sb.appendChild(el("span", "stchip", esc(t))); });
+      states.forEach(function (t) { sb.appendChild(el("span", "stchip", esc(T(t)))); });
       info.appendChild(sb);
     }
     box.appendChild(info);
@@ -1407,17 +1444,17 @@
     mid.appendChild(el("div", "spacer"));
     mid.appendChild(el("div", "cost", "💧" + me.cost));
     var spb = el("button", "btn sub small icon", "⏱");
-    spb.title = "演出の速さ";
+    spb.title = T("演出の速さ");
     spb.addEventListener("click", function () {
       var i = SPEED_ORDER.indexOf(speedKey());
       window.Save.data.settings.speed = SPEED_ORDER[(i + 1) % SPEED_ORDER.length];
       window.Save.save();
-      announce("演出の速さ：" + SPEED_LABEL[speedKey()], "info");
+      announce(TF("演出の速さ：{s}", { s: T(SPEED_LABEL[speedKey()]) }), "info");
       renderBattle();
     });
     mid.appendChild(spb);
     var lb = el("button", "btn sub small icon", "≡");
-    lb.title = "バトルログ";
+    lb.title = T("バトルログ");
     lb.addEventListener("click", showLog);
     mid.appendChild(lb);
     b.appendChild(mid);
@@ -1440,7 +1477,7 @@
     fieldRow.style.flex = "1";
     fr.appendChild(fieldRow);
     var trap = el("div", "slot trap");
-    trap.textContent = me.trap ? "🪤 伏せカード" : "トラップ枠";
+    trap.textContent = T(me.trap ? "🪤 伏せカード" : "トラップ枠");
     fr.appendChild(trap);
     bot.appendChild(fr);
     bot.appendChild(plantBar(me, false));
@@ -1658,7 +1695,7 @@
         playWithPacing(OPP(), mv.card, mv.choice, step);
         return;
       }
-      announce("― " + g.players[OPP()].name + "のエンドフェーズ", "phase");
+      announce(TF("― {p}のエンドフェーズ", { p: g.players[OPP()].name }), "phase");
       renderBattle();
       waitStep(function () {
         runSteps(g.endTurnSteps(), function () {
@@ -1695,7 +1732,7 @@
   function applyRemoteAction(a, done) {
     var g = UI.game, actor = OPP();
     if (a.t === "end") {
-      announce("― " + g.players[actor].name + "のエンドフェーズ", "phase");
+      announce(TF("― {p}のエンドフェーズ", { p: g.players[actor].name }), "phase");
       renderBattle();
       waitStep(function () {
         runSteps(g.endTurnSteps(), function () { renderBattle(); done(); });
@@ -1773,7 +1810,7 @@
     UI.feed = [];
     UI.game = new window.Engine.Game({
       decks: [hostDeckIds, guestDeckIds],
-      names: [hostName || "プレイヤー1", guestName || "プレイヤー2"],
+      names: [hostName || T("プレイヤー1"), guestName || T("プレイヤー2")],
       first: O.first,
       rnd: window.Engine.makeRnd(O.seed),
       onLog: function (t) { UI.lastLog = t; },
@@ -1784,8 +1821,8 @@
     UI.targetMode = null;
     UI.busy = true;
     resetVals();
-    announce("ゲームスタート！　天候 " + UI.game.weatherInfo().name +
-      "／先攻 " + UI.game.players[UI.game.first].tag, "info");
+    announce(TF("ゲームスタート！　天候 {w}／先攻 {f}", {
+      w: UI.game.weatherInfo().name, f: UI.game.players[UI.game.first].tag }), "info");
     showScreen("battle");
     renderBattle();
     showStartOverlay(function () {
@@ -1808,10 +1845,10 @@
 
     var cur = window.Save.deckById(window.Save.data.currentDeck) || window.Save.data.decks[0];
     var errs = cur ? window.Save.validateDeck(cur.cards) : ["デッキがありません"];
-    o.appendChild(el("p", "dim", "使うデッキ：<b>" + esc(cur ? cur.name : "—") + "</b>（" +
-      (cur ? cur.cards.length : 0) + "枚）"));
+    o.appendChild(el("p", "dim", TF("使うデッキ：<b>{d}</b>（{n}枚）", {
+      d: esc(T(cur ? cur.name : "—")), n: (cur ? cur.cards.length : 0) })));
     if (errs.length) {
-      o.appendChild(el("div", "warn-txt", "⚠️ " + esc(errs[0]) + "　デッキを20枚にしてから部屋を作ってください。"));
+      o.appendChild(el("div", "warn-txt", "⚠️ " + esc(T(errs[0])) + T("　デッキを20枚にしてから部屋を作ってください。")));
     }
 
     if (lobby.msg) o.appendChild(el("div", "warn-txt", esc(lobby.msg)));
@@ -1839,9 +1876,9 @@
       o.appendChild(jn);
 
       o.appendChild(el("p", "dim",
-        "・対戦中はインターネット接続が必要です（NPC戦はオフラインでも遊べます）<br>" +
-        "・部屋は1時間で自動的に消えます<br>" +
-        "・相手が60秒응答しないときは中断になります"));
+        T("・対戦中はインターネット接続が必要です（NPC戦はオフラインでも遊べます）") + "<br>" +
+        T("・部屋は1時間で自動的に消えます") + "<br>" +
+        T("・相手が60秒応答しないときは中断になります")));
 
     } else if (lobby.view === "waiting") {
       o.appendChild(el("p", "center", "この番号を相手に伝えてください"));
@@ -1875,7 +1912,7 @@
         lobby.busy = true; lobby.msg = "部屋をさがしています…"; renderOnline();
         window.Online.join(lobby.input, cur.cards, "プレイヤー2").then(function (j) {
           lobby.busy = false; lobby.msg = "";
-          startOnlineBattle(j.hostDeck, j.guestDeck, j.hostName, "あなた");
+          startOnlineBattle(j.hostDeck, j.guestDeck, j.hostName, T("あなた"));
         }).catch(function (e) {
           lobby.busy = false; lobby.msg = e.message; lobby.view = "join"; renderOnline();
         });
@@ -1900,7 +1937,7 @@
     window.Online.startPolling(2000, function (j) {
       if (j.joined && j.oppDeck) {
         window.Online.stopPolling();
-        startOnlineBattle(window.Online.myDeck, j.oppDeck, "あなた", j.oppName || "プレイヤー2");
+        startOnlineBattle(window.Online.myDeck, j.oppDeck, T("あなた"), j.oppName || T("プレイヤー2"));
       }
     }, function (e) {
       lobby.msg = e.message;
@@ -1930,9 +1967,11 @@
     r.appendChild(el("div", "result-head " + (draw ? "" : win ? "win" : "lose"),
       draw ? "引き分け" : win ? "勝利！" : "敗北"));
     r.appendChild(el("p", "center dim",
-      "あなた（" + g.players[ME()].plant.name + "）HP " + Math.max(0, g.players[ME()].hp) +
-      "　対　" + esc(g.players[OPP()].name) + "（" + g.players[OPP()].plant.name + "）HP " + Math.max(0, g.players[OPP()].hp) +
-      "<br>" + Math.min(g.turn, window.Engine.RULES.maxTurn) + "ターンで決着"));
+      TF("あなた（{mp}）HP {mh}　対　{on}（{op}）HP {oh}", {
+        mp: g.players[ME()].plant.name, mh: Math.max(0, g.players[ME()].hp),
+        on: esc(g.players[OPP()].name), op: g.players[OPP()].plant.name,
+        oh: Math.max(0, g.players[OPP()].hp) }) +
+      "<br>" + TF("{n}ターンで決着", { n: Math.min(g.turn, window.Engine.RULES.maxTurn) })));
 
     var coins = draw ? 60 : win ? 100 : 30;
     var notes = [];
@@ -1943,9 +1982,9 @@
     if (g.gimmicks["ETI"] && !st.firstETI) { coins += 50; st.firstETI = true; notes.push("初めてのETI +50"); }
     window.Save.addCoins(coins);
     window.Save.recordResult(draw ? "draw" : win ? "win" : "lose");
-    r.appendChild(el("p", "center", "🪙 獲得コイン <b>" + coins + "</b>" +
+    r.appendChild(el("p", "center", TF("🪙 獲得コイン <b>{n}</b>", { n: coins }) +
       (notes.length ? "<br><small>" + notes.join("／") + "</small>" : "") +
-      "<br><small>所持コイン 🪙 " + window.Save.data.coins + "</small>"));
+      "<br><small>" + TF("所持コイン 🪙 {n}", { n: window.Save.data.coins }) + "</small>"));
 
     r.appendChild(el("h2", "", "この試合で起きたこと"));
     var keys = Object.keys(g.gimmicks);
@@ -1954,7 +1993,7 @@
     }
     keys.forEach(function (k) {
       var box = el("div", "review");
-      box.appendChild(el("div", "t", k + "　" + g.gimmicks[k] + "回"));
+      box.appendChild(el("div", "t", TF("{k}　{n}回", { k: T(k), n: g.gimmicks[k] })));
       box.appendChild(el("div", "", esc(GIMMICK_NOTE[k] || "")));
       r.appendChild(box);
     });
@@ -1995,21 +2034,20 @@
     h.appendChild(el("h1", "", "遊び方"));
     var R = window.Engine.RULES;
     var secs = [
-      ["目的", "自分の植物を健全に育てて守りながら、相手の植物に病害を広げます。相手のHP（健全度）を0にすれば勝ち。" +
-        R.maxTurn + "ターン目（結実）の終わりに両方残っていたら、HPが高い方の勝ちです。"],
-      ["ターンの流れ", "ドロー（1枚）→ コスト回復（1ターン目 " + R.costBase + "、毎ターン+1。後攻は1ターン目に+" +
-        R.secondPlayerBonus + "）→ メイン（カードを使う）→ エンド（相手に送り込んだ病害要因が相手のHPを下げ、継続効果を処理）。"],
+      ["目的", TF("自分の植物を健全に育てて守りながら、相手の植物に病害を広げます。相手のHP（健全度）を0にすれば勝ち。{n}ターン目（結実）の終わりに両方残っていたら、HPが高い方の勝ちです。",
+        { n: R.maxTurn })],
+      ["ターンの流れ", TF("ドロー（1枚）→ コスト回復（1ターン目 {a}、毎ターン+1。後攻は1ターン目に+{b}）→ メイン（カードを使う）→ エンド（相手に送り込んだ病害要因が相手のHPを下げ、継続効果を処理）。",
+        { a: R.costBase, b: R.secondPlayerBonus })],
       ["盤面", "自陣スロット3枠に共生微生物や受容体を置きます。相手が送り込んだ病害要因は、自分の病害スロット3枠に入ります。トラップ枠1枠には抗菌作用カードを伏せられます。"],
       ["宿主特異性", "病害要因カードには宿主があります。相手の植物と合わないカードは非宿主抵抗性により影響が半分になります。灰色かび病菌のように宿主域の広い菌は、どの植物にも効く代わりに単体の力が控えめです。"],
       ["ジグザグモデル", "①病害要因はPAMP（flg22やキチン）を持ちます。対応するPRR受容体が自陣にあると、その影響は半分になります（PTI）。②エフェクターカードを使うとPTIをかいくぐり、相手の防御レベルも下げます。③ただし相手が対応するR遺伝子を持っていると、ETIが発動してそのユニットは大きく弱まります。④エフェクター変異カードで認識を逃れることもできます。"],
       ["SA/JAの拮抗", "SA系カードは活物寄生性・半活物寄生性に、JA/ET系カードは殺生性に強く効きます。片方を使うと、次の自分の手番までもう片方の効果が半分になります。"],
       ["過敏感反応（HR）", "自分の病害スロットのユニットを取り除けますが、HPが減り自陣スロット1枠が2ターン使えなくなります。殺生性の菌には逆効果です。"],
-      ["クオラムセンシング（QS）", "エンドフェーズに、相手の病害スロットにいる自分の<b>細菌</b>の数だけQSが増えます（QSは細菌どうしのやり取りなので、糸状菌・卵菌では増えません）。QSが" +
-        R.qsTier1 + "〜" + (R.qsTier2 - 1) + "のあいだは自分の細菌ユニットの影響が<b>+1</b>、" + R.qsTier2 +
-        "以上では<b>+2</b>になり、分泌物質やバイオフィルム系のカードも強化されます。密度が高いほど病原性が強まるという、細菌に特有のしくみです。クオラムクエンチングカードで下げられます。"],
+      ["クオラムセンシング（QS）", TF("エンドフェーズに、相手の病害スロットにいる自分の<b>細菌</b>の数だけQSが増えます（QSは細菌どうしのやり取りなので、糸状菌・卵菌では増えません）。QSが{a}〜{b}のあいだは自分の細菌ユニットの影響が<b>+1</b>、{c}以上では<b>+2</b>になり、分泌物質やバイオフィルム系のカードも強化されます。密度が高いほど病原性が強まるという、細菌に特有のしくみです。クオラムクエンチングカードで下げられます。",
+        { a: R.qsTier1, b: R.qsTier2 - 1, c: R.qsTier2 })],
       ["抗菌作用カード（トラップ）", "トラップ枠に伏せておくと、相手が次に微生物カード（病害要因・共生微生物）を出したとき自動で発動し、その効果を打ち消します。耐性株カードの効果を受けたカードは打ち消せません。"],
-      ["病害スロットの回転", "病害要因ユニットは、①殺菌剤・ETI・SA/JAなどで素の影響値が0以下になると「病斑が治まった」として場を離れます。②PTIや非宿主抵抗性、防御レベルで実際のダメージを0に抑えたエンドが" +
-        R.idleLimit + "回続くと「定着できなかった」として場を離れます（ユニットに未定着の表示が出ます）。抑え込めばスロットが空き、新しいカードを置けるようになります。"],
+      ["病害スロットの回転", TF("病害要因ユニットは、①殺菌剤・ETI・SA/JAなどで素の影響値が0以下になると「病斑が治まった」として場を離れます。②PTIや非宿主抵抗性、防御レベルで実際のダメージを0に抑えたエンドが{n}回続くと「定着できなかった」として場を離れます（ユニットに未定着の表示が出ます）。抑え込めばスロットが空き、新しいカードを置けるようになります。",
+        { n: R.idleLimit })],
       ["コインとカード集め", "試合が終わるとコインがもらえます（勝利100／引き分け60／敗北30）。HRやETIを発動するとボーナスがつき、初めて発動したときはさらに加算されます。コインはショップでカードパック（5枚入り・150コイン）に使えます。5枚目はレア以上が確定です。上限まで持っているカードが出たときはコインに変わります。"],
       ["演出について", "オートクレーブ・遺伝子組換え・過敏感反応（HR）・土壌消毒の4枚には、使ったときだけ流れる専用の演出があります。<b>画面をタップすると途中で飛ばせます</b>。演出そのものを止めたいときは、設定の「文字演出」をオフにしてください。進む速さは設定の「演出の速さ」で変えられます。"],
       ["デッキ編集", "デッキはちょうど20枚で保存できます。同名カードはコモン3枚、レア2枚、スーパーレア1枚までで、所持している枚数までしか入れられません。デッキは何個でも作れて、ホーム画面で使うデッキを選べます。"],
@@ -2034,6 +2072,23 @@
     s.innerHTML = "";
     s.appendChild(el("h1", "", "設定"));
 
+    // ---- 言語の切り替え（いつでも切り替えられる。対戦中でも大丈夫） ----
+    s.appendChild(el("h2", "", "言語 / Language"));
+    var lr = el("div", "filters");
+    [["ja", "日本語"], ["en", "English"]].forEach(function (pair) {
+      var on = (window.Lang.get() === pair[0]);
+      var b = el("button", "chipbtn" + (on ? " on" : ""), pair[1]);
+      b.addEventListener("click", function () {
+        if (window.Lang.get() === pair[0]) return;
+        window.Lang.set(pair[0]);
+        renderAll();
+        renderSettings();
+      });
+      lr.appendChild(b);
+    });
+    s.appendChild(lr);
+    s.appendChild(el("p", "dim", "訳が用意されていない項目は日本語のまま表示されます。自分で作ったカードは、入力したままの言葉で表示されます。"));
+
     s.appendChild(el("h2", "", "演出の速さ"));
     s.appendChild(el("p", "dim", "カードの効果や病害の進行を1つずつ表示するときの間の取り方です。「タップで進む」にすると、画面をタップするまで次に進みません。"));
     var sr = el("div", "filters");
@@ -2048,7 +2103,7 @@
     });
     s.appendChild(sr);
 
-    var fxb = el("button", "btn sub", "文字演出：" + (window.Save.data.settings.fx ? "オン" : "オフ"));
+    var fxb = el("button", "btn sub", TF("文字演出：{s}", { s: T(window.Save.data.settings.fx ? "オン" : "オフ") }));
     fxb.addEventListener("click", function () {
       window.Save.data.settings.fx = !window.Save.data.settings.fx;
       window.Save.save();
@@ -2064,7 +2119,7 @@
 
     var ta = document.createElement("textarea");
     ta.style.cssText = "width:100%;min-height:120px;background:#121a15;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:.8rem";
-    ta.placeholder = "ここにJSONを貼り付けて「読み込み」を押します";
+    ta.placeholder = T("ここにJSONを貼り付けて「読み込み」を押します");
     var eb = el("button", "btn sub", "📤 セーブデータを書き出す");
     eb.addEventListener("click", function () { ta.value = window.Save.exportJSON(); });
     var ib = el("button", "btn sub", "📥 セーブデータを読み込む");
@@ -2088,18 +2143,17 @@
     out.style.cssText = "white-space:pre-wrap;font-size:.76rem;background:#121a15;border:1px solid var(--line);border-radius:10px;padding:8px";
     var sb = el("button", "btn sub", "▶ 100試合を検証する");
     sb.addEventListener("click", function () {
-      out.textContent = "検証中…";
+      out.textContent = T("検証中…");
       setTimeout(function () {
         var r = window.CPU.simulate(100, {
           decks: [window.STARTER_DECKS.balanced, window.STARTER_DECKS.balanced]
         });
-        out.textContent =
-          "初期デッキ（バランス型）同士 " + r.n + "試合\n" +
-          "先攻の勝率：" + r.firstWinRate + "%\n" +
-          "後攻の勝率：" + r.secondWinRate + "%\n" +
-          "引き分け：" + r.drawRate + "%\n" +
-          "平均ターン数：" + r.turns + "\n" +
-          "ギミック発動（合計）：" + JSON.stringify(r.gimmicks, null, 1);
+        out.textContent = TF("初期デッキ（バランス型）同士 {n}試合", { n: r.n }) + "\n" +
+          TF("先攻の勝率：{v}%", { v: r.firstWinRate }) + "\n" +
+          TF("後攻の勝率：{v}%", { v: r.secondWinRate }) + "\n" +
+          TF("引き分け：{v}%", { v: r.drawRate }) + "\n" +
+          TF("平均ターン数：{v}", { v: r.turns }) + "\n" +
+          T("ギミック発動（合計）：") + JSON.stringify(r.gimmicks, null, 1);
       }, 30);
     });
     s.appendChild(sb);
@@ -2113,7 +2167,7 @@
         window.checkAppVersion();
         setTimeout(function () {
           var bar = $("updatebar");
-          if (!bar || !bar.classList.contains("on")) alert("最新のバージョンです（" + window.APP_VERSION + "）");
+          if (!bar || !bar.classList.contains("on")) alert(TF("最新のバージョンです（{v}）", { v: window.APP_VERSION }));
         }, 1200);
       } else {
         alert("この開き方では更新の確認はできません。");
@@ -2121,7 +2175,7 @@
     });
     s.appendChild(upb);
 
-    s.appendChild(el("p", "dim", "バージョン " + (window.APP_VERSION || "-")));
+    s.appendChild(el("p", "dim", TF("バージョン {v}", { v: window.APP_VERSION || "-" })));
     var b = el("button", "btn sub", "ホームに戻る");
     b.addEventListener("click", function () { showScreen("home"); });
     s.appendChild(b);
@@ -2131,6 +2185,8 @@
    * 起動
    * ===================================================================== */
   function init() {
+    // 言語は画面を描く前に決める（保存した設定、無ければ端末の言語）
+    if (window.Lang) window.Lang.init();
     $("sheetbg").addEventListener("click", closeSheet);
     Array.prototype.forEach.call($("nav").children, function (b) {
       b.addEventListener("click", function () {
@@ -2146,6 +2202,7 @@
         if (UI.screen === "home" || UI.screen === "codex") showScreen(UI.screen);
       }).catch(function () {});
     }
+    renderAll();
     renderHome();
     showScreen("home");
   }
@@ -2154,8 +2211,9 @@
   UI.showUpdateBanner = function (reg, version) {
     var bar = $("updatebar");
     if (!bar || bar.classList.contains("on")) return;
-    bar.querySelector("span").innerHTML = "🔄 新しいバージョン" +
-      (version ? "（" + esc(version) + "）" : "") + "があります";
+    bar.querySelector("span").innerHTML = version
+      ? TF("🔄 新しいバージョン（{v}）があります", { v: esc(version) })
+      : T("🔄 新しいバージョンがあります");
     bar.classList.add("on");
     $("updatebtn").onclick = function () {
       bar.classList.remove("on");
@@ -2164,6 +2222,10 @@
     };
   };
 
+  UI.renderAll = renderAll;         // 言語を切り替えたときに使う
+  UI.renderHowto = renderHowto;
+  UI.renderSettings = renderSettings;
+  UI.renderDeckList = renderDeckList;
   UI.init = init;
   window.UI = UI;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
